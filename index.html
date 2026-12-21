@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1c2230">
+<title>משפט אחד, משמעות גדולה · פרוטוטייפ AR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@400;500&family=Heebo:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<div id="overlay">
+  <!-- מסך פתיחה -->
+  <section id="intro">
+    <p class="kicker">פרוטוטייפ · תחנה 1 מתוך 4</p>
+    <h1>משפט אחד,<br>משמעות גדולה</h1>
+    <p class="lead">עד מחר ב־8:00 צריך שורה אחת למצבה של אבא.<br>הסירה שבנה 19 שנה עומדת בחצר.</p>
+    <button id="start" class="pencil-btn">להתחיל</button>
+    <p id="mode-note" class="small"></p>
+    <p class="small dim">מומלץ: טלפון לרוחב, אוזניות, מקום פנוי של 2 מטר סביבך.</p>
+  </section>
+
+  <!-- רמז פעולה -->
+  <div id="hint" hidden></div>
+
+  <!-- הטלפון של אורי: הפתקים -->
+  <aside id="phone" hidden>
+    <header><span>הפתקים של אורי</span><span id="clock">18:30</span></header>
+    <ol id="notes"></ol>
+  </aside>
+
+  <!-- שיחה נכנסת -->
+  <div id="call" hidden>
+    <div class="who">מאיר</div>
+    <div class="what">חרט מצבות · שיחה נכנסת</div>
+    <button id="answer">לענות</button>
+  </div>
+
+  <!-- חיצים לכיוון מטרות מחוץ למסך -->
+  <div id="edges"></div>
+
+  <!-- סוף הפרוטוטייפ -->
+  <section id="outro" hidden>
+    <p class="kicker">כאן נגמרת תחנה 1</p>
+    <h2 id="outro-title"></h2>
+    <p id="outro-body" class="lead"></p>
+    <button id="again" class="pencil-btn">מההתחלה</button>
+  </section>
+</div>
+<canvas id="c"></canvas>
+<script type="module" src="main.js"></script>
+</body>
+</html>
