@@ -6,7 +6,10 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font-family:var(--ui)}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none}
-body.camera #cam{display:block}
+body.camera #cam{display:block;filter:saturate(.82) sepia(.22) brightness(.86) contrast(1.06)}
+/* וינייטה וגוון שקיעה מעל הכול, גם ב-AR */
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(25,14,6,.55) 100%),linear-gradient(180deg,rgba(255,150,70,.10),rgba(60,30,90,.08))}
+body.started #vignette{display:block}#vignette{display:none}
 #overlay{position:fixed;inset:0;pointer-events:none;z-index:5}
 #overlay button{pointer-events:auto}
 

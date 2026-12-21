@@ -1,6 +1,7 @@
 // משפט אחד, משמעות גדולה · פרוטוטייפ AR, תחנה 1 (פתיחה)
 // שלושה מצבים: WebXR (ARCore) / מצלמה + גירוסקופ / עכבר במחשב. אותו סיפור בכולם.
 import * as THREE from 'three';
+import { paperSheet, makeFigure, figureOpacity, animateFigure, makeDust, animateDust, makeLamp, makeWorkbench, makeBackdrop, crickets } from './art.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('c');
@@ -9,6 +10,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.xr.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.02, 60);
@@ -44,13 +46,10 @@ function textPanel(text, { kind = 'serif', size = 52, width = 900, color = '#2b2
   const lines = wrap(ctx, text, width - 80);
   const lh = size * (kind === 'hand' ? 1.05 : 1.45);
   c.width = width; c.height = Math.ceil(lines.length * lh + 70);
-  if (paper) {
-    ctx.fillStyle = 'rgba(243,238,228,0.94)';
-    roundRect(ctx, 6, 6, c.width - 12, c.height - 12, 18); ctx.fill();
-  }
+  if (paper) paperSheet(ctx, c.width, c.height);
   ctx.font = font(kind, size); ctx.fillStyle = color; ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   lines.forEach((l, i) => {
-    const y = 35 + lh * (i + 0.5);
+    const y = 35 + lh * (i + 0.5) + (paper ? 2 : 0);
     ctx.fillText(l, c.width - 40, y);
     if (strike) { // קו מחיקה בעיפרון
       const w = ctx.measureText(l).width;
@@ -106,6 +105,8 @@ function plankTexture() {
     for (let k = 0; k < 40; k++) ctx.fillRect(Math.random() * 1024, i * 256 / n + Math.random() * 256 / n, 60 + Math.random() * 200, 1);
     ctx.fillStyle = 'rgba(60,35,15,0.55)'; ctx.fillRect(0, i * 256 / n, 1024, 2);
   }
+  ctx.strokeStyle = 'rgba(45,40,35,0.55)'; ctx.lineWidth = 2; // סימני עיפרון של אבא על הקרש: ספירה
+  for (let i = 0; i < 19; i++) { const x = 300 + i * 9 + (i % 5 === 4 ? 6 : 0); ctx.beginPath(); if (i % 5 === 4) { ctx.moveTo(x - 40, 150); ctx.lineTo(x + 2, 128); } else { ctx.moveTo(x, 152); ctx.lineTo(x + 2, 128); } ctx.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -157,7 +158,7 @@ function makeBoat() {
     if (e > 0.9) y -= (e - 0.9) * 1.6;
     p.setY(i, y);
   }
-  tg.computeVertexNormals();
+  tg.computeVertexNormals(); tg.userData.base = p.array.slice();
   const tarp = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ color: 0x2d5ea8, roughness: 0.65, side: THREE.DoubleSide, transparent: true }));
   body.add(tarp);
   boat.userData = { tarp, L, B };
@@ -214,7 +215,7 @@ const PEOPLE = {
 };
 
 // ---------- אודיו: ים מהמערב, טלפון, עיפרון, ברזנט ----------
-let ac, seaGain, seaPanner;
+let ac, seaGain, seaPanner, crickTimer;
 function noiseBuffer(sec, brown) {
   const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0); let last = 0;
   for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
@@ -347,10 +348,26 @@ function placeBoat(position) {
   // הסירה מכוונת כך שהחרטום פונה לים (מערבה)
   boat.rotation.y = Math.PI / 2;
   boat.scale.setScalar(0.01); boat.userData.grow = 0;
+  dressYard();
   scratch(0.6, 900, 0.35); hint(null);
   // מקור קול הים: 600 מטר מערבה (בפועל 15 מטר, עם ניחות חלש)
   run();
 }
+
+// התפאורה: מנורת עבודה ופינת עבודה בצד הרחוק של הסירה, אבק מרחף, ואמא שמחכה ליד הבית
+const props = {};
+function dressYard() {
+  const toCam = camPos.clone().sub(boat.position).setY(0).normalize(), far = toCam.clone().negate();
+  const side = new THREE.Vector3(-far.z, 0, far.x);
+  props.lamp = makeLamp(); props.lamp.position.copy(boat.position).addScaledVector(far, 0.95).addScaledVector(side, 0.5);
+  props.lamp.lookAt(boat.position.x, 0, boat.position.z); props.lamp.rotateY(Math.PI / 2);
+  props.bench = makeWorkbench(); props.bench.position.copy(boat.position).addScaledVector(far, 1.15).addScaledVector(side, -0.9);
+  props.bench.lookAt(boat.position.x, 0, boat.position.z);
+  props.dust = makeDust(); props.dust.position.copy(boat.position);
+  world.add(props.lamp, props.bench, props.dust);
+  [props.lamp, props.bench].forEach(o => { o.scale.setScalar(0.01); o.userData.grow = 0; growers.push(o); });
+}
+const growers = [];
 
 async function run() {
   step = 'story';
@@ -385,16 +402,23 @@ async function run() {
   fadeSea(0.6, 4);
   // אמא, מאחורי השחקן (מכיוון הבית)
   const behind = houseDir();
-  await say('״נדב, החבר שלך, רוצה לקנות את הסירה. אם אגיד לו כן, תבוא משאית מחר ב־7:00 בבוקר לאסוף אותה.״', behind, {});
+  const mom = makeFigure('mom'); mom.position.set(behind.x, 0, behind.z); mom.lookAt(boat.position.x, 0, boat.position.z); world.add(mom); figs.push(mom);
+  fadeFig(mom, 1);
+  await sleep(700);
+  await say('״נדב, החבר שלך, רוצה לקנות את הסירה. אם אגיד לו כן, תבוא משאית מחר ב־7:00 בבוקר לאסוף אותה.״', at(1.1, 1.62, 0.3), {});
   note('18:30', 'אמא: נדב רוצה לקנות את הסירה. המשאית ב־7:00.');
+  fadeFig(mom, 0, 0.6);
   await say('הים 600 מטר מכאן. למה אדם בונה סירה 19 שנה ולא מוריד אותה למים?', at(0, 1.45, 0), {});
   await say('רק 4 אנשים אולי יודעים למה. עד הבוקר אספיק לדבר רק עם 2 מהם.', at(0, 1.45, 0), { kind: 'hand', size: 80, paper: false, color: '#f4efe6' });
   showObjects();
 }
 
-function houseDir() { // מול הים: מזרחה מהסירה, קצת מאחורי השחקן
-  return at(1.8, 1.55, 0);
+function houseDir() { // מול הים: מזרחה מהסירה (כיוון הבית)
+  return at(2.1, 1.55, 0.5);
 }
+// דמויות: דהייה פנימה/החוצה
+const figs = [], figFades = [];
+function fadeFig(f, to, speed = 1.2) { for (let i = figFades.length - 1; i >= 0; i--) if (figFades[i].f === f) figFades.splice(i, 1); figFades.push({ f, to, speed, v: f.userData.v ?? 0 }); }
 
 function showObjects() {
   const keys = ['mom', 'yosef', 'nadav', 'dana'];
@@ -407,9 +431,11 @@ function showObjects() {
     const p = center.clone().add(new THREE.Vector3(Math.sin(a) * R, 0, -Math.cos(a) * R));
     g.position.set(p.x, 1.05, p.z);
     ringM.position.set(p.x, 0.02, p.z); lab.position.set(p.x, 0.7, p.z);
-    world.add(g, ringM, lab); fadeTo(ringM, 0.9, 1); fadeTo(lab, 1, 1);
+    const fig = makeFigure(k), b2 = a + 0.28, fp = center.clone().add(new THREE.Vector3(Math.sin(b2) * (R + 0.9), 0, -Math.cos(b2) * (R + 0.9)));
+    fig.position.copy(fp); fig.lookAt(center.x, 0, center.z); figs.push(fig);
+    world.add(g, ringM, lab, fig); fadeTo(ringM, 0.9, 1); fadeTo(lab, 1, 1); fadeFig(fig, 0.45, 0.5);
     g.scale.setScalar(0.01); g.userData.grow = 0;
-    objects[k] = { g, ringM, lab, base: 1.05, phase: i };
+    objects[k] = { g, ringM, lab, fig, base: 1.05, phase: i };
   });
   hint('בחרו 2 מתוך 4');
   step = 'choose';
@@ -418,12 +444,12 @@ function showObjects() {
 async function pick(k) {
   if (picked.includes(k) || picked.length >= 2) return;
   picked.push(k); const o = objects[k];
-  o.chosen = true; scratch(0.5, 3000, 0.3); fadeTo(o.ringM, 0, 2);
+  o.chosen = true; scratch(0.5, 3000, 0.3); fadeTo(o.ringM, 0, 2); fadeFig(o.fig, 1, 1.5);
   note(picked.length === 1 ? '19:00' : '21:30', PEOPLE[k].went, true);
   await say(PEOPLE[k].echo, o.g.position.clone().add(new THREE.Vector3(0, 0.5, 0)), { size: 50, meters: 1.1, dist: 1.5 });
   if (picked.length === 2) {
     step = 'done'; hint(null);
-    Object.keys(objects).filter(x => !picked.includes(x)).forEach(x => { fadeTo(objects[x].g, 0, 1); fadeTo(objects[x].lab, 0, 1); fadeTo(objects[x].ringM, 0, 1); });
+    Object.keys(objects).filter(x => !picked.includes(x)).forEach(x => { fadeTo(objects[x].g, 0, 1); fadeTo(objects[x].lab, 0, 1); fadeTo(objects[x].ringM, 0, 1); fadeFig(objects[x].fig, 0, 0.8); });
     await sleep(1400);
     const names = picked.map(x => PEOPLE[x].label.split(',')[0]);
     const missed = Object.keys(PEOPLE).filter(x => !picked.includes(x)).map(x => PEOPLE[x].label.split(',')[0]);
@@ -468,8 +494,9 @@ $('start').onclick = async () => {
   initAudio();
   if (mode === 'xr') { try { await startXR(); } catch (e) { console.warn(e); mode = 'camera'; } }
   if (mode === 'camera') await startCamera();
-  if (mode === 'mouse') { scene.add(sky()); const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 48), new THREE.MeshStandardMaterial({ color: 0x4b4236, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor); }
-  $('intro').hidden = true;
+  if (mode === 'mouse') { scene.add(makeBackdrop()); scene.fog = new THREE.Fog(0x6b5550, 9, 26); }
+  crickTimer = crickets(ac, ac.destination);
+  $('intro').hidden = true; document.body.classList.add('started');
   step = 'place';
   if (mode === 'xr') hint('כוונו לרצפה והקישו כדי להניח את הסירה');
   else { ghost.visible = true; hint(mode === 'mouse' ? 'לחצו כדי להניח את הסירה' : 'הקישו כדי להניח את הסירה'); }
@@ -496,6 +523,16 @@ renderer.setAnimationLoop((t, frame) => {
 
   // הופעת הסירה והחפצים
   [boat, ...Object.values(objects).map(o => o.g)].forEach(o => { if (o.userData.grow !== undefined && o.userData.grow < 1) { o.userData.grow = Math.min(1, o.userData.grow + dt * 1.4); const e = 1 - Math.pow(1 - o.userData.grow, 3); o.scale.setScalar(o === boat ? e : e * OBJ_S); } });
+  growers.forEach(o => { if (o.userData.grow < 1) { o.userData.grow = Math.min(1, o.userData.grow + dt * 1.2); o.scale.setScalar(1 - Math.pow(1 - o.userData.grow, 3)); } });
+  if (props.dust) animateDust(props.dust, time);
+  if (props.lamp) { const f = 1 + Math.sin(time * 17) * 0.02 + Math.sin(time * 5.3) * 0.03; props.lamp.userData.light.intensity = 2.2 * f; props.lamp.userData.glow.material.opacity = 0.85 * f; }
+  { // רוח קלה בברזנט
+    const tg = boat.userData.tarp.geometry, pa = tg.attributes.position, b = tg.userData.base;
+    for (let i = 0; i < pa.count; i++) { const x = b[i * 3], z = b[i * 3 + 2], edge = Math.max(0, Math.abs(x) - 0.3); pa.array[i * 3 + 1] = b[i * 3 + 1] + edge * 0.05 * Math.sin(time * 2.1 + z * 3 + x * 2); }
+    pa.needsUpdate = true;
+  }
+  for (let i = figFades.length - 1; i >= 0; i--) { const f = figFades[i], d = f.to - f.v, st = dt * f.speed; f.v = Math.abs(d) <= st ? f.to : f.v + Math.sign(d) * st; f.f.userData.v = f.v; figureOpacity(f.f, f.v); if (f.v === f.to) figFades.splice(i, 1); }
+  figs.forEach(f => animateFigure(f, time, tmp));
   // הברזנט עף הצידה
   const tp = boat.userData.tarp; if (boat.userData.lift !== undefined && tp.visible) {
     boat.userData.lift += dt * 0.7; const k = boat.userData.lift;
