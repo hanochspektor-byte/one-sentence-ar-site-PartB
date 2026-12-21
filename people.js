@@ -60,19 +60,22 @@ export function animatePerson(p, t, dt, lookAt) {
   u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw;
   u.arms[0].rotation.x = -sw * 0.7; u.arms[1].rotation.x = sw * 0.7;
   if (u.wave) { u.arms[1].rotation.z = -2.6 + Math.sin(t * 8) * 0.35; } else if (!u.walk) u.arms[1].rotation.z += (-0.12 - u.arms[1].rotation.z) * Math.min(1, dt * 6);
+  if (u.work) { const k = Math.sin(t * 6) * 0.25; u.arms[0].rotation.x = -0.9 + k; u.arms[1].rotation.x = -0.9 + k; }
+  if (u.reach) u.arms[1].rotation.x = -1.3;
   u.mouth.scale.y = u.talk ? 0.6 + Math.abs(Math.sin(t * 14)) * 1.4 : 1;
   if (lookAt) { const q = p.worldToLocal(lookAt.clone()); const yaw = THREE.MathUtils.clamp(Math.atan2(q.x, q.z), -0.9, 0.9); u.head.rotation.y += (yaw - u.head.rotation.y) * Math.min(1, dt * 3); u.head.rotation.x = Math.sin(t * 0.7 + u.phase) * 0.04; }
 }
 
 // בועת דיבור (או מחשבה) כספרייט שתמיד פונה למצלמה
-export function bubble(text, { think = false, max = 22 } = {}) {
+export function bubble(text, { think = false, max = 22, who = '' } = {}) {
   const c = document.createElement('canvas'), ctx = c.getContext('2d');
   const fs = 44; ctx.font = `500 ${fs}px Heebo, sans-serif`;
   const words = text.split(' '), lines = []; let line = '';
   for (const w of words) { const tt = line ? line + ' ' + w : w; if (tt.length > max && line) { lines.push(line); line = w; } else line = tt; }
   lines.push(line);
   const tw = Math.max(...lines.map(l => ctx.measureText(l).width));
-  const W = Math.ceil(tw + 80), H = Math.ceil(lines.length * fs * 1.3 + 56), tail = 40;
+  const nameH = who ? 34 : 0; ctx.font = '500 30px Heebo, sans-serif'; const ww = who ? ctx.measureText(who).width : 0; ctx.font = `500 ${fs}px Heebo, sans-serif`;
+  const W = Math.ceil(Math.max(tw, ww) + 80), H = Math.ceil(lines.length * fs * 1.3 + 56 + nameH), tail = 40;
   c.width = W + 20; c.height = H + tail + 20;
   ctx.translate(10, 10);
   ctx.fillStyle = '#fffdf7'; ctx.strokeStyle = '#3b2a22'; ctx.lineWidth = 5; ctx.lineJoin = 'round';
@@ -86,7 +89,8 @@ export function bubble(text, { think = false, max = 22 } = {}) {
     ctx.fillStyle = '#fffdf7'; ctx.fillRect(W / 2 - 18, H - 8, 34, 9);
   }
   ctx.fillStyle = '#2b201b'; ctx.font = `500 ${fs}px Heebo, sans-serif`; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  lines.forEach((l, i) => ctx.fillText(l, W / 2, 28 + fs * 1.3 * (i + 0.5)));
+  if (who) { ctx.fillStyle = '#8a7465'; ctx.font = '500 30px Heebo, sans-serif'; ctx.fillText(who, W / 2, 44); ctx.fillStyle = '#2b201b'; ctx.font = `500 ${fs}px Heebo, sans-serif`; }
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, 28 + nameH + fs * 1.3 * (i + 0.5)));
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, opacity: 0 }));
   s.center.set(0.5, 0); s.renderOrder = 50;

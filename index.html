@@ -16,46 +16,27 @@
   <div id="vignette"></div>
   <!-- מסך פתיחה -->
   <section id="intro">
-    <p class="kicker">פרוטוטייפ · תחנה 1 מתוך 4 · אתם אורי</p>
+    <p class="kicker">משחק קצר · כ־15 דקות · אתם אורי</p>
     <h1>משפט אחד,<br>משמעות גדולה</h1>
     <p class="lead">קריית ים, 18:30. לפני שבועיים אבא מת.<br>הסירה שבנה 19 שנה עומדת בחצר, ועוד לא נגעה במים.</p>
     <button id="start" class="pencil-btn">להתחיל</button>
     <p id="mode-note" class="small"></p>
     <p class="small dim">מומלץ: טלפון לרוחב ואוזניות.</p>
   </section>
-
-  <!-- רמז פעולה -->
-  <div id="hint" hidden></div>
-
-  <!-- הטלפון של אורי: הפתקים -->
-  <aside id="phone" hidden>
-    <header><span>הפתקים של אורי</span><span id="clock">18:30</span></header>
-    <ol id="notes"></ol>
-  </aside>
-
-  <!-- שיחה נכנסת -->
-  <div id="call" hidden>
-    <div class="who">מאיר</div>
-    <div class="what">חרט מצבות · שיחה נכנסת</div>
-    <button id="answer">לענות</button>
-  </div>
-
-  <!-- המחשבות של אורי -->
-  <div id="think" hidden></div>
-  <!-- קול מהטלפון -->
-  <div id="voice" hidden><div class="who"></div><div class="what"></div></div>
-
   <!-- חיצים לכיוון מטרות מחוץ למסך -->
   <div id="edges"></div>
+  <!-- כוונת: נקודה קטנה במרכז, נדלקת כשמסתכלים על משהו שאפשר לגעת בו -->
+  <div id="reticle"></div>
 
   <!-- סוף הפרוטוטייפ -->
   <section id="outro" hidden>
-    <p class="kicker">כאן נגמרת תחנה 1</p>
+    <p class="kicker">נחרת על האבן</p>
     <h2 id="outro-title"></h2>
     <p id="outro-body" class="lead"></p>
     <button id="again" class="pencil-btn">מההתחלה</button>
   </section>
 </div>
+<div id="fade"><p id="cap"></p></div>
 <canvas id="c"></canvas>
 <script type="module" src="main.js"></script>
 </body>

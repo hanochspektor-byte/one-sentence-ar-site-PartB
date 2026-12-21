@@ -72,3 +72,13 @@ h2{font-family:var(--serif);font-weight:500;font-size:clamp(22px,4vw,34px);margi
 #notes li .x{pointer-events:auto;margin-inline-start:auto;width:34px;height:34px;border-radius:50%;border:2px solid #fff4d6;background:rgba(255,244,214,.15);color:#fff4d6;font-size:16px;animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.12)}}
 #phone{pointer-events:auto}
+
+/* מסך שחור בין סצנות, עם שעה ומקום */
+#fade{position:fixed;inset:0;background:#07080c;opacity:0;pointer-events:none;transition:opacity 1.2s ease;z-index:4;display:flex;align-items:center;justify-content:center}
+#fade.on{opacity:1}#fade.instant{transition:none}
+#cap{font-family:var(--serif);font-size:clamp(20px,3.4vw,30px);color:#e9e1d2;letter-spacing:.04em;margin:0;opacity:.9}
+#outro-title{font-family:var(--serif);max-width:24em;line-height:1.35}
+#outro-body{font-size:clamp(14px,2vw,17px);opacity:.85}
+#reticle{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:rgba(255,244,214,.55);box-shadow:0 0 0 1px rgba(59,42,34,.35);transition:all .2s;display:none}
+body.started #reticle{display:block}
+#reticle.hot{width:30px;height:30px;margin:-15px 0 0 -15px;background:rgba(255,244,214,.12);border:2.5px solid #fff4d6;box-shadow:0 0 10px rgba(255,230,180,.6)}
