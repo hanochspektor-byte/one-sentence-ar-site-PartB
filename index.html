@@ -12,17 +12,16 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
-<video id="cam" playsinline muted autoplay></video>
 <div id="overlay">
   <div id="vignette"></div>
   <!-- מסך פתיחה -->
   <section id="intro">
-    <p class="kicker">פרוטוטייפ · תחנה 1 מתוך 4</p>
+    <p class="kicker">פרוטוטייפ · תחנה 1 מתוך 4 · אתם אורי</p>
     <h1>משפט אחד,<br>משמעות גדולה</h1>
-    <p class="lead">עד מחר ב־8:00 צריך שורה אחת למצבה של אבא.<br>הסירה שבנה 19 שנה עומדת בחצר.</p>
+    <p class="lead">קריית ים, 18:30. לפני שבועיים אבא מת.<br>הסירה שבנה 19 שנה עומדת בחצר, ועוד לא נגעה במים.</p>
     <button id="start" class="pencil-btn">להתחיל</button>
     <p id="mode-note" class="small"></p>
-    <p class="small dim">מומלץ: טלפון לרוחב, אוזניות, מקום פנוי של 2 מטר סביבך.</p>
+    <p class="small dim">מומלץ: טלפון לרוחב ואוזניות.</p>
   </section>
 
   <!-- רמז פעולה -->
@@ -40,6 +39,11 @@
     <div class="what">חרט מצבות · שיחה נכנסת</div>
     <button id="answer">לענות</button>
   </div>
+
+  <!-- המחשבות של אורי -->
+  <div id="think" hidden></div>
+  <!-- קול מהטלפון -->
+  <div id="voice" hidden><div class="who"></div><div class="what"></div></div>
 
   <!-- חיצים לכיוון מטרות מחוץ למסך -->
   <div id="edges"></div>
