@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@400;500&family=Heebo:wght@300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <!-- v: להעלות בכל עדכון, כדי שהטלפון לא יערבב קבצים ישנים וחדשים -->
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./people.js": "./people.js?v=8", "./world.js": "./world.js?v=8", "./phone.js": "./phone.js?v=8", "./places.js": "./places.js?v=8", "./story.js": "./story.js?v=8", "./hands.js": "./hands.js?v=8" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./people.js": "./people.js?v=9", "./world.js": "./world.js?v=9", "./phone.js": "./phone.js?v=9", "./places.js": "./places.js?v=9", "./story.js": "./story.js?v=9", "./hands.js": "./hands.js?v=9", "./handmesh.js": "./handmesh.js?v=9" } }</script>
 </head>
 <body>
 <div id="overlay">
@@ -20,21 +20,21 @@
     <p class="kicker">משחק קצר · כ־15 דקות · אתם אורי</p>
     <h1>משפט אחד,<br>משמעות גדולה</h1>
     <p class="lead">אבא בנה סירה בחצר 19 שנה, והיא אף פעם לא נגעה במים.<br>לפני שבועיים הוא מת. עד מחר ב־8:00 צריך שורה אחת למצבה.</p>
-    <label class="hands-opt"><input type="checkbox" id="use-hands"> לשחק עם הידיים (מצלמה)</label>
-    <div id="hold-opt" class="hold-opt">
-      <label><input type="radio" name="hold" value="hand"> <b>ביד</b><span>מסובבים את המכשיר כדי להסתכל, והיד השנייה מאחוריו</span></label>
-      <label><input type="radio" name="hold" value="stand"> <b>על מעמד</b><span>המכשיר עומד, הידיים מול המסך, גוררים כדי להסתכל</span></label>
+    <div class="how">
+      <div><b>↔️</b><span id="how-look"></span><em>מסתכלים</em></div>
+      <div><b>👍</b><span id="how-walk"></span><em>הולכים</em></div>
+      <div><b>✋</b><span>היד הפנויה מאחורי המכשיר</span><em>נוגעים בעולם</em></div>
     </div>
     <button id="start" class="pencil-btn">להתחיל</button>
-    <p id="mode-note" class="small"></p>
-    <p class="small dim">מומלץ: טלפון, אוזניות, ודף ועט לידכם.</p>
+    <p class="small dim">מומלץ עם אוזניות. המצלמה משמשת רק לזיהוי היד, ושום תמונה לא נשלחת.</p>
   </section>
   <!-- חיצים לכיוון מטרות מחוץ למסך -->
   <div id="edges"></div>
   <!-- כוונת: נקודה קטנה במרכז, נדלקת כשמסתכלים על משהו שאפשר לגעת בו -->
   <div id="reticle"></div>
   <!-- רמז: מה עושים עכשיו -->
-  <div id="hint"><span id="hint-t"></span><i id="hint-bar"></i></div>
+  <div id="aim"></div>
+  <div id="hint"><b id="hint-i"></b><span id="hint-t"></span><i id="hint-bar"></i></div>
 
   <!-- סוף הפרוטוטייפ -->
   <section id="outro" hidden>
@@ -50,6 +50,6 @@
 <div id="grain"></div>
 <div id="fade"><p id="cap"></p><p id="narr"></p></div>
 <canvas id="c"></canvas>
-<script type="module" src="main.js?v=8"></script>
+<script type="module" src="main.js?v=9"></script>
 </body>
 </html>

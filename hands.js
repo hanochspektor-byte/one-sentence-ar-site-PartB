@@ -17,7 +17,7 @@ class OneEuro { // Casiez et al. 2012
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 async function workerDetector(cpu) {
-  const w = new Worker(new URL('./hands-worker.js?v=8', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./hands-worker.js?v=9', import.meta.url), { type: 'module' });
   let delegate;
   try {
     delegate = await new Promise((ok, no) => { const to = setTimeout(() => no(new Error('timeout')), 60000); w.onmessage = e => { clearTimeout(to); e.data.ready ? ok(e.data.delegate) : no(new Error(e.data.error)); }; w.onerror = e => { clearTimeout(to); no(new Error(e.message || 'worker')); }; w.postMessage({ init: true, cpu }); });
@@ -68,7 +68,7 @@ export async function startHands({ facing = 'environment', video = null } = {}) 
     _busy: false, _vt: -1, _last: 0, _hist: [], _n: 0, _t0: performance.now(),
     // לקרוא מכל פריים של הרינדור: שולח פריים חדש לזיהוי כשהקודם גמר, ומחשב מיקום חזוי
     tick(now) {
-      const k = Math.min(0.16, (now - this._last + this.lag * 0.6) / 1000); // מפצים על ההשהיה הנמדדת
+      const k = Math.min(0.09, (now - this._last + this.lag * 0.6) / 1000); // מפצים על ההשהיה הנמדדת
       this.px = Math.max(-1.1, Math.min(1.1, this.x + this.vx * k)); this.py = Math.max(-1.1, Math.min(1.1, this.y + this.vy * k));
       if (this._busy || video.readyState < 2 || video.currentTime === this._vt) return;
       if (det.kind === 'local' && now - this._last < 40) return; // בלי worker: לא לחנוק את הרינדור

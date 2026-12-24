@@ -10,50 +10,52 @@ const cyl = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
 const ico = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
 
 const SKIN = 0xd9a383;
+// h: גובה ביחס ל־1.83 מ׳. אבא 1.74, אמא 1.59. העיניים של אורי המבוגר ב־1.62
 const LOOK = {
-  mom: { h: 0.95, skin: SKIN, shirt: 0x8f7aa6, pants: 0x6e5d80, skirt: 0x6e5d80, hair: 0x9c958c, bun: true, shoes: 0x3a302a },
-  yosef: { h: 0.96, skin: 0xc99272, shirt: 0xa8996f, pants: 0x4f4840, apron: 0x6a4a30, hair: 0xd8d2c8, bald: true, cap: 0x3f4a56, mustache: true, stoop: 0.12, shoes: 0x2e2620 },
-  nadav: { h: 1.04, skin: 0xc88f6a, shirt: 0xeeeae2, pants: 0x34405a, apron: 0x2a2a2a, hair: 0x241a14, curly: true, towel: true, shoes: 0x1f1f1f, stubble: true },
-  dana: { h: 0.97, skin: 0xe8b996, shirt: 0x3f7472, pants: 0x2a3548, hair: 0x5a3520, pony: true, shoes: 0xd8d2c8 },
+  mom: { h: 0.87, skin: SKIN, shirt: 0x8f7aa6, pants: 0x6e5d80, skirt: 0x6e5d80, hair: 0x9c958c, bun: true, shoes: 0x3a302a },
+  yosef: { h: 0.9, skin: 0xc99272, shirt: 0xa8996f, pants: 0x4f4840, apron: 0x6a4a30, hair: 0xd8d2c8, bald: true, cap: 0x3f4a56, mustache: true, stoop: 0.12, shoes: 0x2e2620 },
+  nadav: { h: 0.97, skin: 0xc88f6a, shirt: 0xeeeae2, pants: 0x34405a, apron: 0x2a2a2a, hair: 0x241a14, curly: true, towel: true, shoes: 0x1f1f1f, stubble: true },
+  dana: { h: 0.9, skin: 0xe8b996, shirt: 0x3f7472, pants: 0x2a3548, hair: 0x5a3520, pony: true, shoes: 0xd8d2c8 },
   // אבא (אבנר): מופיע רק בזיכרונות
-  avner: { h: 1.04, skin: 0xcf9670, shirt: 0x6f8ca2, pants: 0x4f4334, apron: 0x7a5a3c, hair: 0x4f4034, mustache: true, shoes: 0x3a2e24 },
-  momYoung: { h: 0.95, skin: SKIN, shirt: 0xc4796a, pants: 0xa86a5c, skirt: 0xa86a5c, hair: 0x3f2a1e, bun: true, shoes: 0x3a302a },
-  danaPast: { h: 0.97, skin: 0xe8b996, shirt: 0xc9a14a, pants: 0x2a3548, hair: 0x5a3520, pony: true, shoes: 0xd8d2c8 },
-  driver: { h: 1.0, skin: 0xb07e5c, shirt: 0xc8743a, pants: 0x3a3a3a, hair: 0x1f1a17, cap: 0xc8743a, shoes: 0x222222, stubble: true },
+  avner: { h: 0.95, skin: 0xcf9670, shirt: 0x6f8ca2, pants: 0x4f4334, apron: 0x7a5a3c, hair: 0x4f4034, mustache: true, shoes: 0x3a2e24 },
+  momYoung: { h: 0.88, skin: SKIN, shirt: 0xc4796a, pants: 0xa86a5c, skirt: 0xa86a5c, hair: 0x3f2a1e, bun: true, shoes: 0x3a302a },
+  danaPast: { h: 0.9, skin: 0xe8b996, shirt: 0xc9a14a, pants: 0x2a3548, hair: 0x5a3520, pony: true, shoes: 0xd8d2c8 },
+  driver: { h: 0.95, skin: 0xb07e5c, shirt: 0xc8743a, pants: 0x3a3a3a, hair: 0x1f1a17, cap: 0xc8743a, shoes: 0x222222, stubble: true },
 };
 
 export function makePerson(k) {
   const L = LOOK[k];
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.scale.setScalar(L.h);
-  const shirt = toon(L.shirt), pants = toon(L.pants), skin = toon(L.skin), hair = toon(L.hair), shoe = toon(L.shoes);
+  // דמויות בהצללה חלקה (העולם נשאר עם פאות), כדי שפנים וידיים ייראו רכים
+  const S = { flatShading: false }, shirt = toon(L.shirt, S), pants = toon(L.pants, S), skin = toon(L.skin, S), hair = toon(L.hair), shoe = toon(L.shoes, S);
   // רגליים: ירך על ציר במותן, שוק על ציר בברך, נעל מעוגלת
   const knees = [];
   const legs = [0.09, -0.09].map(x => {
     const hip = new THREE.Group(); hip.position.set(x, 0.9, 0);
     hip.add(M(cyl(0.088, 0.07, 0.44), pants, [0, -0.22, 0]));
-    hip.add(M(ico(0.07, 1), pants, [0, -0.44, 0], null, [1, 0.9, 1]));
+    hip.add(M(ico(0.07, 3), pants, [0, -0.44, 0], null, [1, 0.9, 1]));
     const knee = new THREE.Group(); knee.position.y = -0.44; hip.add(knee); knees.push(knee);
     knee.add(M(cyl(0.068, 0.052, 0.4), pants, [0, -0.2, 0]));
-    knee.add(M(ico(0.065, 1), shoe, [0, -0.43, 0.05], null, [0.85, 0.55, 1.75]));
+    knee.add(M(ico(0.065, 3), shoe, [0, -0.43, 0.05], null, [0.85, 0.55, 1.75]));
     body.add(hip); return hip;
   });
   body.add(M(cyl(0.16, 0.15, 0.2), pants, [0, 0.95, 0], null, [1, 1, 0.7]));
-  if (L.skirt) body.add(M(cyl(0.16, 0.27, 0.6, 14), toon(L.skirt), [0, 0.68, 0], null, [1, 1, 0.8]));
+  if (L.skirt) body.add(M(cyl(0.16, 0.27, 0.6, 14), toon(L.skirt, S), [0, 0.68, 0], null, [1, 1, 0.8]));
   // גו: חזה, מותן, כתפיים מעוגלות
   body.add(M(cyl(0.19, 0.16, 0.36), shirt, [0, 1.2, 0], null, [1, 1, 0.72]));
   body.add(M(cyl(0.21, 0.19, 0.2), shirt, [0, 1.46, 0], null, [1, 1, 0.74]));
-  body.add(M(ico(0.2, 1), shirt, [0, 1.52, 0], null, [1.08, 0.36, 0.72]));
+  body.add(M(ico(0.2, 3), shirt, [0, 1.52, 0], null, [1.08, 0.36, 0.72]));
   if (L.apron) body.add(M(new THREE.BoxGeometry(0.3, 0.62, 0.015, 1, 3), toon(L.apron), [0, 1.05, 0.125]));
   if (L.towel) body.add(M(new THREE.BoxGeometry(0.09, 0.025, 0.28), toon(0xb84a3a), [-0.17, 1.58, 0]));
   // ידיים: כתף, מרפק, כף יד עם אצבעות ואגודל
   const elbows = [];
   const arms = [0.225, -0.225].map((x, i) => {
     const sh = new THREE.Group(); sh.position.set(x, 1.5, 0);
-    sh.add(M(ico(0.058, 1), shirt, [0, -0.01, 0]));
+    sh.add(M(ico(0.058, 3), shirt, [0, -0.01, 0]));
     sh.add(M(cyl(0.054, 0.045, 0.3), shirt, [0, -0.15, 0]));
     const el = new THREE.Group(); el.position.y = -0.3; sh.add(el); elbows.push(el);
     const fore = L.apron || L.shirt === 0xeeeae2 ? skin : shirt;
-    el.add(M(ico(0.045, 1), fore, [0, 0, 0]));
+    el.add(M(ico(0.045, 3), fore, [0, 0, 0]));
     el.add(M(cyl(0.043, 0.033, 0.26), fore, [0, -0.13, 0]));
     const hand = new THREE.Group(); hand.position.y = -0.27; el.add(hand);
     hand.add(M(new THREE.BoxGeometry(0.06, 0.07, 0.026), skin, [0, -0.035, 0]));
@@ -64,13 +66,13 @@ export function makePerson(k) {
   body.add(M(cyl(0.045, 0.052, 0.1), skin, [0, 1.6, 0]));
   // ראש: פאות עדינות, אף, גבות, פה דק
   const head = new THREE.Group(); head.position.set(0, 1.71, 0); body.add(head);
-  head.add(M(ico(0.105, 2), skin, [0, 0, 0], null, [0.88, 1.12, 0.98]));
-  head.add(M(ico(0.07, 1), skin, [0, -0.06, 0.03], null, [1, 0.8, 1])); // לסת
+  head.add(M(ico(0.105, 3), skin, [0, 0, 0], null, [0.88, 1.12, 0.98]));
+  head.add(M(ico(0.07, 3), skin, [0, -0.06, 0.03], null, [1, 0.8, 1])); // לסת
   const dark = new THREE.MeshBasicMaterial({ color: 0x2a1f1a });
   [0.034, -0.034].forEach(x => { head.add(M(new THREE.SphereGeometry(0.011, 6, 4), dark, [x, 0.015, 0.088], null, [1, 0.8, 0.5])); head.add(M(new THREE.BoxGeometry(0.036, 0.008, 0.01), hair, [x, 0.04, 0.092], [0, 0, x > 0 ? -0.12 : 0.12])); head.add(M(ico(0.022, 0), skin, [x * 2.85, 0, -0.005], null, [0.5, 1, 0.8])); });
   head.add(M(new THREE.ConeGeometry(0.017, 0.045, 4), skin, [0, -0.008, 0.105], [Math.PI / 2, 0, 0]));
   const mouth = M(new THREE.BoxGeometry(0.036, 0.006, 0.01), new THREE.MeshBasicMaterial({ color: 0x7a3e36 }), [0, -0.05, 0.094]); head.add(mouth);
-  if (L.stubble) head.add(M(ico(0.075, 1), toon(0x3a2e28, { transparent: true, opacity: 0.35 }), [0, -0.055, 0.025], null, [1, 0.75, 1]));
+  if (L.stubble) head.add(M(ico(0.075, 3), toon(0x3a2e28, { transparent: true, opacity: 0.22, flatShading: false }), [0, -0.055, 0.025], null, [1, 0.75, 1]));
   // שיער
   if (L.bald) head.add(M(new THREE.TorusGeometry(0.092, 0.025, 4, 10, Math.PI * 1.3), hair, [0, 0.0, -0.01], [Math.PI / 2, 0, Math.PI * 0.85]));
   else head.add(M(new THREE.SphereGeometry(0.112, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, [0, 0.012, -0.012], [-0.28, 0, 0], [0.92, 1.1, 1.02]));

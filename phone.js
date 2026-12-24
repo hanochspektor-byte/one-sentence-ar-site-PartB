@@ -55,12 +55,12 @@ export function makePhone(camera) {
           }
         }
         if (this.mode === 'choice') {
-          if (this.ask) { x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '600 30px Heebo'; wrapCenter(x, this.ask, SW / 2, 150, SW - 60, 38); }
-          x.textAlign = 'center'; const n = this.choices.length, h = n > 2 ? 140 : 190; let yy = SH - 30 - n * (h + 16);
+          if (this.ask) { x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '600 30px Heebo'; wrapCenter(x, this.ask, SW / 2, 105, SW - 60, 38); }
+          x.textAlign = 'center'; const n = this.choices.length, h = n > 2 ? 140 : 236; let yy = SH - 30 - n * (h + 16);
           for (const ch of this.choices) {
             x.fillStyle = 'rgba(255,255,255,0.12)'; x.beginPath(); x.roundRect(20, yy, SW - 40, h, 22); x.fill(); x.strokeStyle = '#fff4d6'; x.lineWidth = 3; x.stroke();
-            if (ch.sub) { x.fillStyle = '#e9c98f'; x.font = '500 21px Heebo'; x.fillText(ch.sub, SW / 2, yy + 32); }
-            x.fillStyle = '#fff'; x.font = ch.sub ? "700 34px 'Amatic SC', Heebo" : '500 28px Heebo'; wrapCenter(x, ch.t, SW / 2, yy + h / 2 + (ch.sub ? 14 : 0), SW - 70, ch.sub ? 36 : 34);
+            if (ch.sub) { x.fillStyle = '#e9c98f'; x.font = '500 25px Heebo'; x.fillText(ch.sub, SW / 2, yy + 36); }
+            x.fillStyle = '#fff'; x.font = ch.sub ? "700 44px 'Amatic SC', Heebo" : '500 34px Heebo'; wrapCenter(x, ch.t, SW / 2, yy + h / 2 + (ch.sub ? 14 : 0), SW - 64, ch.sub ? 44 : 42);
             this.buttons.push({ id: ch.id, y0: yy, y1: yy + h }); yy += h + 16;
           }
         }
