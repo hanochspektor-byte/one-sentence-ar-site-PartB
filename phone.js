@@ -11,8 +11,8 @@ export function makePhone(camera) {
   screen.position.z = 0.0047; body.add(screen); g.add(body);
   // יד: אגודל וכף יד פשוטים, בגוון עור
   const skin = new THREE.MeshLambertMaterial({ color: 0xe0a982 });
-  const palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.06, 4, 10), skin); palm.position.set(0.035, -0.05, -0.012); palm.rotation.z = 0.25; g.add(palm);
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.04, 4, 8), skin); thumb.position.set(0.04, -0.01, 0.008); thumb.rotation.z = 0.7; g.add(thumb);
+  const palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.06, 4, 10), skin); palm.position.set(0.03, -0.06, -0.035); palm.rotation.z = 0.25; g.add(palm);
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.04, 4, 8), skin); thumb.position.set(0.05, -0.055, -0.004); thumb.rotation.z = 0.5; g.add(thumb);
   g.position.set(0.02, -0.5, -0.32); g.rotation.set(-0.15, 0, 0);
   camera.add(g);
 
@@ -23,7 +23,7 @@ export function makePhone(camera) {
       const x = ctx; x.clearRect(0, 0, SW, SH);
       const bg = x.createLinearGradient(0, 0, 0, SH); bg.addColorStop(0, '#22324d'); bg.addColorStop(1, '#141b29'); x.fillStyle = bg; x.fillRect(0, 0, SW, SH);
       x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = '#fff';
-      x.font = '500 22px Heebo'; x.fillText(this.time, SW / 2, 38);
+      x.font = '500 26px Heebo'; x.fillText(this.time, SW / 2, 40);
       if (this.battery != null) { const b = this.battery, low = b < 15; x.strokeStyle = low ? '#ff8a7a' : '#fff'; x.lineWidth = 2; x.strokeRect(24, 24, 34, 16); x.fillStyle = low ? '#ff6a5a' : '#fff'; x.fillRect(26, 26, 30 * b / 100, 12); x.fillRect(58, 29, 3, 6); x.font = '500 17px Heebo'; x.textAlign = 'left'; x.fillText(b + '%', 66, 38); x.textAlign = 'center'; x.fillStyle = '#fff'; }
       this.buttons = [];
       const btn = (label, y, h, col = 'rgba(255,255,255,0.14)', id) => { x.fillStyle = col; x.beginPath(); x.roundRect(26, y, SW - 52, h, 22); x.fill(); x.strokeStyle = '#fff4d6'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#fff'; x.font = '500 25px Heebo'; wrapCenter(x, label, SW / 2, y + h / 2, SW - 90, 32); this.buttons.push({ id, y0: y, y1: y + h }); };
@@ -36,16 +36,34 @@ export function makePhone(camera) {
         x.fillStyle = 'rgba(159,224,181,0.7)'; for (let i = 0; i < 9; i++) { const h = 10 + Math.abs(Math.sin(i * 1.7 + (this.wave || 0))) * 50; x.fillRect(SW / 2 - 100 + i * 24, 380 - h / 2, 10, h); }
         x.fillStyle = '#c8443a'; x.beginPath(); x.arc(SW / 2, 600, 44, 0, 7); x.fill();
       } else if (this.mode === 'notes' || this.mode === 'choice') {
-        x.textAlign = 'right'; x.font = '600 26px Heebo'; x.fillText('הפתקים של אורי', SW - 24, 84);
-        let y = 120;
-        const list = this.notes.slice(this.mode === 'choice' ? -2 : -6);
-        for (const n of list) {
-          x.font = n.draft ? "700 30px 'Amatic SC', Heebo" : '400 20px Heebo'; x.fillStyle = n.struck ? 'rgba(255,255,255,0.35)' : '#f2efe8';
-          const lines = wrap(x, n.text, SW - 60); for (const l of lines) { x.fillText(l, SW - 24, y); if (n.struck) { const w = x.measureText(l).width; x.fillRect(SW - 24 - w, y - 8, w, 2.5); } y += n.draft ? 34 : 27; }
-          if (n.draft && !n.struck && this.mode === 'notes' && n.deletable) { x.strokeStyle = '#fff4d6'; x.lineWidth = 3; x.beginPath(); x.arc(46, y - 44, 22, 0, 7); x.stroke(); x.fillStyle = '#fff4d6'; x.textAlign = 'center'; x.font = '600 24px Heebo'; x.fillText('✕', 46, y - 36); x.textAlign = 'right'; this.buttons.push({ id: 'del', y0: y - 80, y1: y - 6 }); }
-          y += 12;
+        // שני אזורים ברורים: מה אורי גילה (עובדות), והטיוטה למצבה (כתב יד). בבחירה: שאלה ושני כפתורים גדולים
+        const facts = this.notes.filter(n => !n.draft).map(n => ({ ...n, text: n.text.replace(/^\d{1,2}:\d\d\s+/, '') })), drafts = this.notes.filter(n => n.draft);
+        const head = (t, y) => { x.textAlign = 'right'; x.fillStyle = '#e9c98f'; x.font = '600 30px Heebo'; x.fillText(t, SW - 22, y); x.fillStyle = 'rgba(233,201,143,0.4)'; x.fillRect(22, y + 10, SW - 44, 2); };
+        let y = 86;
+        if (this.mode === 'notes') {
+          head('מה גיליתי', y); y += 46;
+          for (const n of facts.slice(-2)) { x.fillStyle = '#e4e8f0'; x.font = '400 31px Heebo'; for (const l of wrap(x, n.text, SW - 44)) { x.fillText(l, SW - 22, y); y += 39; } y += 10; }
+          y = Math.max(y + 16, 360);
         }
-        if (this.mode === 'choice') { x.textAlign = 'center'; let yy = SH - 40 - this.choices.length * 128; for (const ch of this.choices) { btn(ch.t, yy, 112, 'rgba(255,255,255,0.12)', ch.id); yy += 128; } }
+        if (this.mode === 'notes' || !this.ask) {
+          head('טיוטה למצבה', y); y += 54;
+          for (const n of drafts.slice(-2)) {
+            x.font = "700 54px 'Amatic SC', Heebo"; x.fillStyle = n.struck ? 'rgba(255,255,255,0.32)' : '#fff8e6';
+            for (const l of wrap(x, n.text, SW - 90)) { x.fillText(l, SW - 22, y); if (n.struck) { const w = x.measureText(l).width; x.fillRect(SW - 22 - w, y - 16, w, 4); } y += 58; }
+            if (!n.struck && this.mode === 'notes' && n.deletable) { x.strokeStyle = '#fff4d6'; x.lineWidth = 3; x.beginPath(); x.arc(48, y - 58, 26, 0, 7); x.stroke(); x.fillStyle = '#fff4d6'; x.textAlign = 'center'; x.font = '600 28px Heebo'; x.fillText('✕', 48, y - 48); x.textAlign = 'right'; this.buttons.push({ id: 'del', y0: y - 100, y1: y - 10 }); }
+            y += 8;
+          }
+        }
+        if (this.mode === 'choice') {
+          if (this.ask) { x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '600 30px Heebo'; wrapCenter(x, this.ask, SW / 2, 150, SW - 60, 38); }
+          x.textAlign = 'center'; const n = this.choices.length, h = n > 2 ? 140 : 190; let yy = SH - 30 - n * (h + 16);
+          for (const ch of this.choices) {
+            x.fillStyle = 'rgba(255,255,255,0.12)'; x.beginPath(); x.roundRect(20, yy, SW - 40, h, 22); x.fill(); x.strokeStyle = '#fff4d6'; x.lineWidth = 3; x.stroke();
+            if (ch.sub) { x.fillStyle = '#e9c98f'; x.font = '500 21px Heebo'; x.fillText(ch.sub, SW / 2, yy + 32); }
+            x.fillStyle = '#fff'; x.font = ch.sub ? "700 34px 'Amatic SC', Heebo" : '500 28px Heebo'; wrapCenter(x, ch.t, SW / 2, yy + h / 2 + (ch.sub ? 14 : 0), SW - 70, ch.sub ? 36 : 34);
+            this.buttons.push({ id: ch.id, y0: yy, y1: yy + h }); yy += h + 16;
+          }
+        }
       } else if (this.mode === 'light') { x.fillStyle = '#fffbe8'; x.fillRect(0, 0, SW, SH); }
       else if (this.mode === 'camera') {
         const v = this.video; x.fillStyle = '#000'; x.fillRect(0, 60, SW, SH - 60);
@@ -67,7 +85,7 @@ export function makePhone(camera) {
     update(dt, t) {
       this.up += (this.target - this.up) * Math.min(1, dt * 4);
       const e = this.up;
-      g.position.set(0.02 - 0.02 * e, -0.5 + 0.43 * e, -0.32 + 0.02 * e);
+      g.position.set(0.02 - 0.02 * e, -0.5 + 0.475 * e, -0.32 + 0.105 * e);
       g.rotation.set(-0.15 + 0.12 * e, 0, (1 - e) * 0.2);
       if (this.mode === 'camera') this.draw();
       if (this.mode === 'talk') { this.wave = t * 6; if ((this._wt = (this._wt || 0) + dt) > 0.12) { this._wt = 0; this.draw(); } }

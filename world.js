@@ -170,7 +170,6 @@ function makeBoat() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const boat = new THREE.Group(), body = new THREE.Group(); body.position.y = 0.24; boat.add(body);
   const hull = new THREE.Mesh(g, toon(0xffffff, { map: plankTex(), side: THREE.DoubleSide })); body.add(hull);
-  const ol = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x3b2a22, side: THREE.BackSide })); ol.scale.set(1.015, 1.03, 1.04); body.add(ol);
   const dark = toon(0x9c7348);
   [[0.2, 0.75], [-1.15, 0.6]].forEach(([x, w]) => body.add(box(0.22, 0.04, w, dark, [x, H - 0.1, 0], 1.04)));
   const rim = []; for (let i = 0; i <= NU; i++) { const k = i * (NV + 1); rim.push(new THREE.Vector3(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2])); }
