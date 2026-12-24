@@ -95,7 +95,8 @@ function vibrate(on) { clearInterval(buzzT); phone.buzz = on ? 99 : 0; if (!on) 
 // ---------- מבט: גירוסקופ + גרירה ----------
 const look = { yaw: Math.PI / 2, pitch: -0.05, drag: false, x: 0, y: 0, moved: 0, gyro: false, rub: null };
 const gy = { a: 0, b: 90, gm: 0, yaw0: null };
-addEventListener('deviceorientation', e => { if (e.alpha == null) return; gy.a = e.alpha; gy.b = e.beta; gy.gm = e.gamma; look.gyro = true; });
+let onStand = false; // על מעמד: בלי גירוסקופ, גוררים כדי להסתכל, מצלמה קדמית
+addEventListener('deviceorientation', e => { if (e.alpha == null || onStand) return; gy.a = e.alpha; gy.b = e.beta; gy.gm = e.gamma; look.gyro = true; });
 const eul = new THREE.Euler(), qz = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), Zax = new THREE.Vector3(0, 0, 1), Yax = new THREE.Vector3(0, 1, 0), devQ = new THREE.Quaternion();
 const headingOf = q => { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); return Math.atan2(-f.x, -f.z); };
 function updateLook() {
@@ -211,7 +212,7 @@ function hintText() {
   if (pend.phone || phoneTap) return hands ? 'לצבוט באצבעות על הכפתור בטלפון' : 'לגעת בכפתור על הטלפון';
   const live = markers.filter(m => m.userData.on);
   if (live.length && !live.some(onScreen)) return look.gyro ? 'לסובב את הטלפון אל הנקודה בשולי המסך' : 'לגרור את המסך אל הנקודה בשוליים';
-  return hands ? 'להושיט יד ולצבוט על מה שמסומן' : mobile ? 'לגעת במה שמסומן בטבעת אור' : 'ללחוץ על מה שמסומן בטבעת אור';
+  return hands ? (onStand ? 'לצבוט באוויר מול המסך, על מה שמסומן' : 'להושיט יד ולצבוט על מה שמסומן') : mobile ? 'לגעת במה שמסומן בטבעת אור' : 'ללחוץ על מה שמסומן בטבעת אור';
 }
 function updateHint(now) {
   if (pend !== pendSeen) { pendSeen = pend; pendT = now; }
@@ -924,7 +925,7 @@ function updateHands(dt) {
   }
 }
 async function initHands(note) {
-  const facing = mobile && !/front/.test(location.search) ? 'environment' : 'user';
+  const facing = mobile && !onStand && !/front/.test(location.search) ? 'environment' : 'user';
   note.textContent = 'מכינים את הידיים…';
   try {
     const { startHands } = await import('./hands.js');
@@ -962,13 +963,13 @@ async function prologue() {
   await tapOnce(frame.plank, 0.8); unmark(m);
   face(d, new THREE.Vector3(0.9, 0, -3.0)); d.userData.work = 1;
   // 3. להחזיק: מיני־משחק יציבות. ביד: אגרוף בלי לזוז. בטלפון: לא לזוז. במחשב: להחזיק לחוץ
-  const how = hands ? 'לסגור את היד לאגרוף, ולא לזוז' : mot.has ? 'להחזיק את הטלפון יציב, בלי לזוז' : 'ללחוץ על המסך ולהחזיק';
+  const how = hands ? 'לסגור את היד לאגרוף, ולא לזוז' : mot.has && !onStand ? 'להחזיק את הטלפון יציב, בלי לזוז' : 'ללחוץ על המסך ולהחזיק';
   const pl = frame.plank, p0 = pl.position.clone(); let prog = 0, wob = 0, said = 0, warned = 0, last = performance.now(), nextKnock = 0;
   const lines = [[0.35, 'יציב. ככה.'], [0.7, 'אתה יודע מה זה יהיה? הצד השמאלי של הסירה.']];
   await new Promise(res => {
     const tick = () => {
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000) * sp(); last = now;
-      const steady = hands?.present ? (hands.fist && Math.hypot(hands.vx, hands.vy) < 1.5) : mot.has ? mot.rot < 25 : look.drag;
+      const steady = hands?.present ? (hands.fist && Math.hypot(hands.vx, hands.vy) < 1.5) : mot.has && !onStand ? mot.rot < 25 : look.drag;
       if (steady) { prog += dt / 10; if (now > nextKnock) { knock(); nextKnock = now + 700 / sp(); } } else { prog = Math.max(0, prog - dt * 0.05); wob = 1; }
       if (!steady && prog > 0.15 && !warned) { warned = 1; say(d, 'רגע, רגע. יציב.'); }
       wob *= 0.92; pl.position.set(p0.x, p0.y + Math.sin(now * 0.05) * 0.02 * wob, p0.z); pl.rotation.x = Math.sin(now * 0.04) * 0.05 * wob;
@@ -1092,6 +1093,7 @@ setTime('dusk'); setPlace('yard'); updateLook();
 $('start').onclick = async () => {
   await Promise.all(["500 40px Heebo", "700 40px 'Amatic SC'", "500 40px 'Frank Ruhl Libre'"].map(f => document.fonts.load(f, 'אבג')));
   initAudio();
+  onStand = mobile && document.querySelector('input[name=hold]:checked')?.value === 'stand'; if (onStand) look.gyro = false;
   if ($('use-hands').checked) await initHands($('mode-note'));
   if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { try { await DeviceOrientationEvent.requestPermission(); } catch (e) { } }
   if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) { try { await DeviceMotionEvent.requestPermission(); } catch (e) { } }
@@ -1101,8 +1103,11 @@ $('start').onclick = async () => {
   game();
 };
 $('again').onclick = () => location.reload();
-$('mode-note').textContent = mobile ? 'מסתכלים סביב בסיבוב הטלפון, ומקישים על מה שמסומן בטבעת אור.' : 'גוררים עם העכבר כדי להסתכל סביב, ולוחצים על מה שמסומן בטבעת אור.';
 $('use-hands').checked = mobile && !!navigator.mediaDevices?.getUserMedia;
+// טאבלט: ברירת מחדל על מעמד. טלפון: ביד. במחשב אין צורך בבחירה
+{ const tablet = mobile && Math.min(screen.width, screen.height) >= 600; $('hold-opt').hidden = !mobile; document.querySelector(`input[name=hold][value=${tablet ? 'stand' : 'hand'}]`).checked = true;
+  const upd = () => { $('mode-note').textContent = !mobile ? 'גוררים עם העכבר כדי להסתכל סביב, ולוחצים על מה שמסומן בטבעת אור.' : document.querySelector('input[name=hold]:checked').value === 'stand' ? 'גוררים באצבע כדי להסתכל סביב. הידיים זזות מול המסך.' : 'מסתכלים סביב בסיבוב המכשיר, ומקישים על מה שמסומן בטבעת אור.'; };
+  document.querySelectorAll('input[name=hold]').forEach(r => (r.onchange = upd)); upd(); }
 
 // ---------- לולאה ----------
 let frameN = 0, fpsN = 0, fpsT = performance.now();
