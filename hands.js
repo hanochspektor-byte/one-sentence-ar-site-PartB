@@ -1,49 +1,91 @@
 // הידיים של השחקן, מהמצלמה: מושיטים את היד אל מאחורי הטלפון, והיא נכנסת לעולם של אורי.
-// MediaPipe Hand Landmarker (מקומי, בלי שרת). מחזיר מיקום על המסך ומחוות: צביטה, אגרוף, כף פתוחה, תנועה.
-import { FilesetResolver, HandLandmarker } from './vendor/mediapipe/vision_bundle.mjs';
+// MediaPipe Hand Landmarker (מקומי, בלי שרת). רץ ב־Web Worker, על כל פריים חדש של המצלמה,
+// עם מסנן One Euro: יציב כשהיד עומדת, מהיר כשהיא זזה. בין זיהוי לזיהוי המיקום נחזה לפי המהירות.
+// מחזיר: מיקום על המסך, 21 נקודות תלת־ממדיות של היד (למודל היד), צד כף היד, ומחוות.
 
-const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+class OneEuro { // Casiez et al. 2012
+  constructor(minCut = 1, beta = 0, dCut = 1) { Object.assign(this, { minCut, beta, dCut, x: null, dx: 0, t: 0 }); }
+  a(cut, dt) { const r = 2 * Math.PI * cut * dt; return r / (r + 1); }
+  f(x, t) {
+    if (this.x === null) { this.x = x; this.t = t; return x; }
+    const dt = Math.max(1e-3, (t - this.t) / 1000); this.t = t;
+    const dx = (x - this.x) / dt; this.dx += (dx - this.dx) * this.a(this.dCut, dt);
+    this.x += (x - this.x) * this.a(this.minCut + this.beta * Math.abs(this.dx), dt); return this.x;
+  }
+  reset() { this.x = null; this.dx = 0; }
+}
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+async function workerDetector() {
+  const w = new Worker(new URL('./hands-worker.js', import.meta.url), { type: 'module' });
+  await new Promise((ok, no) => { const to = setTimeout(() => no(new Error('timeout')), 25000); w.onmessage = e => { clearTimeout(to); e.data.ready ? ok() : no(new Error(e.data.error)); }; w.onerror = e => { clearTimeout(to); no(e); }; w.postMessage({ init: true }); });
+  let cb = null; w.onmessage = e => cb?.(e.data.res);
+  return {
+    kind: 'worker',
+    detect: async (video, ts) => { const frame = await createImageBitmap(video); return new Promise(r => { cb = r; w.postMessage({ frame, ts }, [frame]); }); },
+    close: () => w.terminate(),
+  };
+}
+async function localDetector() {
+  const { FilesetResolver, HandLandmarker } = await import('./vendor/mediapipe/vision_bundle.mjs');
+  const files = await FilesetResolver.forVisionTasks(new URL('./vendor/mediapipe/wasm', import.meta.url).href);
+  const opts = d => ({ baseOptions: { modelAssetPath: new URL('./vendor/mediapipe/hand_landmarker.task', import.meta.url).href, delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  let lm; try { lm = await HandLandmarker.createFromOptions(files, opts('GPU')); } catch (e) { lm = await HandLandmarker.createFromOptions(files, opts('CPU')); }
+  return {
+    kind: 'local',
+    detect: async (video, ts) => { const r = lm.detectForVideo(video, ts); return r.landmarks?.[0] ? { L: r.landmarks[0], WL: r.worldLandmarks[0], hd: r.handedness?.[0]?.[0]?.categoryName } : null; },
+    close: () => lm.close(),
+  };
+}
 
 export async function startHands({ facing = 'environment', video = null } = {}) {
   if (!video) {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
     video = document.createElement('video'); video.playsInline = true; video.muted = true; video.srcObject = stream; await video.play();
   }
-  const files = await FilesetResolver.forVisionTasks(new URL('./vendor/mediapipe/wasm', import.meta.url).href);
-  let lm;
-  const opts = d => ({ baseOptions: { modelAssetPath: new URL('./vendor/mediapipe/hand_landmarker.task', import.meta.url).href, delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.4 });
-  try { lm = await HandLandmarker.createFromOptions(files, opts('GPU')); } catch (e) { lm = await HandLandmarker.createFromOptions(files, opts('CPU')); }
+  let det; try { det = await workerDetector(); } catch (e) { console.warn('hands worker', e); det = await localDetector(); }
   const mirror = facing === 'user';
+  const fx = new OneEuro(1.0, 1.6), fy = new OneEuro(1.0, 1.6), fs = new OneEuro(1.0, 2);
+  const fp = Array.from({ length: 63 }, () => new OneEuro(1.6, 18));
   const H = {
-    video, mirror, present: false, x: 0, y: 0, size: 0, open: 0, pinch: false, fist: false, vx: 0, vy: 0, vs: 0, lost: 0,
+    video, mirror, kind: det.kind, present: false, x: 0, y: 0, px: 0, py: 0, size: 0, open: 0, pinch: false, fist: false, vx: 0, vy: 0, lost: 0,
+    pts: Array.from({ length: 21 }, () => [0, 0, 0]), palmSign: 1, rate: 0, lag: 0,
     onPinch: null, onGrab: null, onPush: null,
-    _t: 0, _vt: -1, _hist: [],
-    // לקרוא מכל פריים. הזיהוי עצמו רץ בערך 15 פעמים בשנייה
+    _busy: false, _vt: -1, _last: 0, _hist: [], _n: 0, _t0: performance.now(),
+    // לקרוא מכל פריים של הרינדור: שולח פריים חדש לזיהוי כשהקודם גמר, ומחשב מיקום חזוי
     tick(now) {
-      if (now - this._t < 66 || video.readyState < 2 || video.currentTime === this._vt) return;
-      this._t = now; this._vt = video.currentTime;
-      let r; try { r = lm.detectForVideo(video, now); } catch (e) { return; }
-      const L = r.landmarks?.[0];
-      if (!L) { if (this.present && ++this.lost > 3) { this.present = false; this.pinch = this.fist = false; } return; }
-      this.lost = 0;
-      const w = L[0], palm = d2(w, L[9]) || 0.001;
-      const ext = [[8, 6], [12, 10], [16, 14], [20, 18]].filter(([t, p]) => d2(L[t], w) > d2(L[p], w) * 1.12).length;
-      const pinch = d2(L[4], L[8]) < palm * 0.32, fist = ext === 0 && !pinch;
-      // מרכז היד (בין פרק כף היד לבסיס האצבע האמצעית), ממופה לקואורדינטות מסך -1..1, עם הגברה כדי להגיע לשוליים
+      const k = Math.min(0.08, (now - this._last) / 1000);
+      this.px = Math.max(-1.1, Math.min(1.1, this.x + this.vx * k)); this.py = Math.max(-1.1, Math.min(1.1, this.y + this.vy * k));
+      if (this._busy || video.readyState < 2 || video.currentTime === this._vt) return;
+      if (det.kind === 'local' && now - this._last < 40) return; // בלי worker: לא לחנוק את הרינדור
+      this._busy = true; this._vt = video.currentTime; const ts = now;
+      det.detect(video, ts).then(r => this._take(r, ts)).catch(() => { }).finally(() => { this._busy = false; });
+    },
+    _take(r, ts) {
+      const now = performance.now(); this.lag = now - ts; this._n++; this.rate = this._n / ((now - this._t0) / 1000);
+      if (!r) { if (this.present && ++this.lost > 4) { this.present = false; this.pinch = this.fist = false; this.vx = this.vy = 0; [fx, fy, fs, ...fp].forEach(f => f.reset()); } return; }
+      const { L, WL } = r; this.lost = 0;
+      // צורת היד בתלת־ממד (מטרים, סביב מרכז היד), במערכת של המצלמה ב־three: x ימינה, y למעלה, z אל המצלמה
+      const sx = mirror ? -1 : 1;
+      WL.forEach((p, i) => { const o = this.pts[i]; o[0] = fp[i * 3].f(p.x * sx, ts); o[1] = fp[i * 3 + 1].f(-p.y, ts); o[2] = fp[i * 3 + 2].f(-p.z, ts); });
+      // איזה צד של כף היד פונה אלינו: לפי יד ימין/שמאל (MediaPipe מניח תמונה הפוכה, ולכן התווית הפוכה)
+      this.palmSign = (r.hd === 'Left' ? 1 : -1) * sx;
+      const palm = d3(WL[0], WL[9]) || 0.001;
+      const ext = [[8, 6], [12, 10], [16, 14], [20, 18]].filter(([t, p]) => d3(WL[t], WL[0]) > d3(WL[p], WL[0]) * 1.1).length;
+      const pd = d3(WL[4], WL[8]) / palm, pinch = this.pinch ? pd < 0.45 : pd < 0.3, fist = ext === 0 && !pinch;
       const cx = (L[0].x + L[9].x) / 2, cy = (L[0].y + L[9].y) / 2;
-      const nx = Math.max(-1, Math.min(1, (mirror ? 0.5 - cx : cx - 0.5) * 2.6)), ny = Math.max(-1, Math.min(1, (0.5 - cy) * 2.6));
-      const dt = 0.066, k = this.present ? 0.55 : 1;
-      this.vx = (nx - this.x) / dt; this.vy = (ny - this.y) / dt; this.vs = (palm - this.size) / dt;
-      this.x += (nx - this.x) * k; this.y += (ny - this.y) * k; this.size += (palm - this.size) * k; this.open = ext;
+      const nx = Math.max(-1, Math.min(1, (mirror ? 0.5 - cx : cx - 0.5) * 2.4)), ny = Math.max(-1, Math.min(1, (0.5 - cy) * 2.4));
+      const img = d2(L[0], L[9]);
+      this.x = fx.f(nx, ts); this.y = fy.f(ny, ts); this.size = fs.f(img, ts); this.vx = fx.dx; this.vy = fy.dx; this._last = now; this.open = ext;
       // דחיפה: כף פתוחה שמתרחקת מהמצלמה מהר (היד קטנה). במצלמה קדמית: מתקרבת
-      this._hist.push({ t: now, s: palm }); while (this._hist.length && now - this._hist[0].t > 350) this._hist.shift();
-      const s0 = this._hist[0]?.s || palm, ds = (palm - s0) / s0;
-      if (ext >= 3 && this.present && (mirror ? ds > 0.22 : ds < -0.2) && now - (this._push || 0) > 700) { this._push = now; this._hist = []; this.onPush?.(); }
+      this._hist.push({ t: ts, s: img }); while (this._hist.length && ts - this._hist[0].t > 350) this._hist.shift();
+      const s0 = this._hist[0]?.s || img, ds = (img - s0) / s0;
+      if (ext >= 3 && this.present && (mirror ? ds > 0.22 : ds < -0.2) && ts - (this._push || 0) > 700) { this._push = ts; this._hist = []; this.onPush?.(); }
       if (pinch && !this.pinch && this.present) this.onPinch?.(this.x, this.y);
       if (fist && !this.fist && this.present) this.onGrab?.(this.x, this.y);
       this.pinch = pinch; this.fist = fist; this.present = true;
     },
-    stop() { video.srcObject?.getTracks().forEach(t => t.stop()); lm.close(); },
+    stop() { video.srcObject?.getTracks().forEach(t => t.stop()); det.close(); },
   };
   return H;
 }

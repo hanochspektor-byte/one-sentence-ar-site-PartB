@@ -6,7 +6,7 @@ import * as THREE from 'three';
 export const toon = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.88, metalness: 0, ...extra });
 export function outline(mesh) { return mesh; } // נשאר לתאימות: אין יותר קווי מתאר
 const M = (geo, mat, pos, rot, scl) => { const m = new THREE.Mesh(geo, mat); if (pos) m.position.set(...pos); if (rot) m.rotation.set(...rot); if (scl) m.scale.set(...scl); m.castShadow = true; return m; };
-const cyl = (rt, rb, h, s = 7) => new THREE.CylinderGeometry(rt, rb, h, s);
+const cyl = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
 const ico = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
 
 const SKIN = 0xd9a383;
@@ -26,33 +26,46 @@ export function makePerson(k) {
   const L = LOOK[k];
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.scale.setScalar(L.h);
   const shirt = toon(L.shirt), pants = toon(L.pants), skin = toon(L.skin), hair = toon(L.hair), shoe = toon(L.shoes);
-  // רגליים על צירים (מותן), עם נעל
+  // רגליים: ירך על ציר במותן, שוק על ציר בברך, נעל מעוגלת
+  const knees = [];
   const legs = [0.09, -0.09].map(x => {
     const hip = new THREE.Group(); hip.position.set(x, 0.9, 0);
-    hip.add(M(cyl(0.088, 0.062, 0.84, 6), pants, [0, -0.43, 0]));
-    hip.add(M(new THREE.BoxGeometry(0.1, 0.08, 0.24), shoe, [0, -0.86, 0.04]));
+    hip.add(M(cyl(0.088, 0.07, 0.44), pants, [0, -0.22, 0]));
+    hip.add(M(ico(0.07, 1), pants, [0, -0.44, 0], null, [1, 0.9, 1]));
+    const knee = new THREE.Group(); knee.position.y = -0.44; hip.add(knee); knees.push(knee);
+    knee.add(M(cyl(0.068, 0.052, 0.4), pants, [0, -0.2, 0]));
+    knee.add(M(ico(0.065, 1), shoe, [0, -0.43, 0.05], null, [0.85, 0.55, 1.75]));
     body.add(hip); return hip;
   });
-  body.add(M(cyl(0.16, 0.15, 0.2, 7), pants, [0, 0.95, 0], null, [1, 1, 0.7]));
-  if (L.skirt) body.add(M(cyl(0.16, 0.27, 0.6, 9), toon(L.skirt), [0, 0.68, 0], null, [1, 1, 0.8]));
-  // גו: רחב בכתפיים, צר במותן
-  body.add(M(cyl(0.2, 0.16, 0.52, 7), shirt, [0, 1.3, 0], null, [1, 1, 0.74]));
-  body.add(M(ico(0.075, 0), shirt, [0.2, 1.52, 0], null, [1, 0.8, 0.9])); body.add(M(ico(0.075, 0), shirt, [-0.2, 1.52, 0], null, [1, 0.8, 0.9]));
-  if (L.apron) body.add(M(new THREE.BoxGeometry(0.3, 0.62, 0.015), toon(L.apron), [0, 1.05, 0.12]));
-  if (L.towel) body.add(M(new THREE.BoxGeometry(0.09, 0.025, 0.28), toon(0xb84a3a), [-0.17, 1.56, 0]));
-  // ידיים על צירים (כתף): זרוע, אמה, כף יד
+  body.add(M(cyl(0.16, 0.15, 0.2), pants, [0, 0.95, 0], null, [1, 1, 0.7]));
+  if (L.skirt) body.add(M(cyl(0.16, 0.27, 0.6, 14), toon(L.skirt), [0, 0.68, 0], null, [1, 1, 0.8]));
+  // גו: חזה, מותן, כתפיים מעוגלות
+  body.add(M(cyl(0.19, 0.16, 0.36), shirt, [0, 1.2, 0], null, [1, 1, 0.72]));
+  body.add(M(cyl(0.21, 0.19, 0.2), shirt, [0, 1.46, 0], null, [1, 1, 0.74]));
+  body.add(M(ico(0.2, 1), shirt, [0, 1.52, 0], null, [1.08, 0.36, 0.72]));
+  if (L.apron) body.add(M(new THREE.BoxGeometry(0.3, 0.62, 0.015, 1, 3), toon(L.apron), [0, 1.05, 0.125]));
+  if (L.towel) body.add(M(new THREE.BoxGeometry(0.09, 0.025, 0.28), toon(0xb84a3a), [-0.17, 1.58, 0]));
+  // ידיים: כתף, מרפק, כף יד עם אצבעות ואגודל
+  const elbows = [];
   const arms = [0.225, -0.225].map((x, i) => {
     const sh = new THREE.Group(); sh.position.set(x, 1.5, 0);
-    sh.add(M(cyl(0.05, 0.042, 0.3, 6), shirt, [0, -0.15, 0]));
-    sh.add(M(cyl(0.04, 0.034, 0.27, 6), L.apron || L.shirt === 0xeeeae2 ? skin : shirt, [0, -0.43, 0.01]));
-    sh.add(M(new THREE.BoxGeometry(0.06, 0.1, 0.03), skin, [0, -0.61, 0.015]));
-    sh.rotation.set(-0.06, 0, i ? -0.05 : 0.05); body.add(sh); return sh;
+    sh.add(M(ico(0.058, 1), shirt, [0, -0.01, 0]));
+    sh.add(M(cyl(0.054, 0.045, 0.3), shirt, [0, -0.15, 0]));
+    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el); elbows.push(el);
+    const fore = L.apron || L.shirt === 0xeeeae2 ? skin : shirt;
+    el.add(M(ico(0.045, 1), fore, [0, 0, 0]));
+    el.add(M(cyl(0.043, 0.033, 0.26), fore, [0, -0.13, 0]));
+    const hand = new THREE.Group(); hand.position.y = -0.27; el.add(hand);
+    hand.add(M(new THREE.BoxGeometry(0.06, 0.07, 0.026), skin, [0, -0.035, 0]));
+    for (let f = 0; f < 4; f++) hand.add(M(cyl(0.0075, 0.0065, 0.055 - Math.abs(f - 1.4) * 0.006, 6), skin, [(f - 1.5) * 0.0145 * (i ? -1 : 1), -0.093, 0.004], [0.25, 0, 0]));
+    hand.add(M(cyl(0.009, 0.007, 0.045, 6), skin, [0.026 * (i ? 1 : -1), -0.04, 0.016], [0.5, 0, (i ? -1 : 1) * 0.6]));
+    sh.rotation.set(-0.06, 0, i ? -0.05 : 0.05); el.rotation.x = -0.14; body.add(sh); return sh;
   });
-  body.add(M(cyl(0.045, 0.05, 0.09, 6), skin, [0, 1.59, 0]));
+  body.add(M(cyl(0.045, 0.052, 0.1), skin, [0, 1.6, 0]));
   // ראש: פאות עדינות, אף, גבות, פה דק
   const head = new THREE.Group(); head.position.set(0, 1.71, 0); body.add(head);
-  head.add(M(ico(0.105, 1), skin, [0, 0, 0], null, [0.88, 1.12, 0.98]));
-  head.add(M(ico(0.07, 0), skin, [0, -0.06, 0.03], null, [1, 0.8, 1])); // לסת
+  head.add(M(ico(0.105, 2), skin, [0, 0, 0], null, [0.88, 1.12, 0.98]));
+  head.add(M(ico(0.07, 1), skin, [0, -0.06, 0.03], null, [1, 0.8, 1])); // לסת
   const dark = new THREE.MeshBasicMaterial({ color: 0x2a1f1a });
   [0.034, -0.034].forEach(x => { head.add(M(new THREE.SphereGeometry(0.011, 6, 4), dark, [x, 0.015, 0.088], null, [1, 0.8, 0.5])); head.add(M(new THREE.BoxGeometry(0.036, 0.008, 0.01), hair, [x, 0.04, 0.092], [0, 0, x > 0 ? -0.12 : 0.12])); head.add(M(ico(0.022, 0), skin, [x * 2.85, 0, -0.005], null, [0.5, 1, 0.8])); });
   head.add(M(new THREE.ConeGeometry(0.017, 0.045, 4), skin, [0, -0.008, 0.105], [Math.PI / 2, 0, 0]));
@@ -60,7 +73,7 @@ export function makePerson(k) {
   if (L.stubble) head.add(M(ico(0.075, 1), toon(0x3a2e28, { transparent: true, opacity: 0.35 }), [0, -0.055, 0.025], null, [1, 0.75, 1]));
   // שיער
   if (L.bald) head.add(M(new THREE.TorusGeometry(0.092, 0.025, 4, 10, Math.PI * 1.3), hair, [0, 0.0, -0.01], [Math.PI / 2, 0, Math.PI * 0.85]));
-  else head.add(M(new THREE.SphereGeometry(0.112, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, [0, 0.012, -0.012], [-0.28, 0, 0], [0.92, 1.1, 1.02]));
+  else head.add(M(new THREE.SphereGeometry(0.112, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, [0, 0.012, -0.012], [-0.28, 0, 0], [0.92, 1.1, 1.02]));
   if (L.bun) head.add(M(ico(0.045, 0), hair, [0, 0.07, -0.11]));
   if (L.curly) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; head.add(M(ico(0.042, 0), hair, [Math.cos(a) * 0.075, 0.085 + Math.sin(i * 2) * 0.012, Math.sin(a) * 0.075 - 0.02])); }
   if (L.pony) head.add(M(cyl(0.03, 0.018, 0.2, 5), hair, [0, -0.04, -0.13], [0.35, 0, 0]));
@@ -69,22 +82,28 @@ export function makePerson(k) {
   if (L.stoop) { body.rotation.x = L.stoop; head.rotation.x = -L.stoop; }
   // צל רך מתחת לרגליים (בנוסף לצל האמיתי)
   const sh = new THREE.Mesh(new THREE.CircleGeometry(0.26, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.006; root.add(sh);
-  root.userData = { body, legs, arms, head, mouth, walk: 0, talk: 0, wave: 0, phase: Math.random() * 6 };
+  root.userData = { body, legs, arms, knees, elbows, head, mouth, walk: 0, talk: 0, wave: 0, phase: Math.random() * 6 };
   return root;
 }
 
 // מצבים: נשימה, הליכה, דיבור, נפנוף, עבודה בידיים, הושטת יד, ישיבה
 export function animatePerson(p, t, dt, lookAt) {
-  const u = p.userData;
+  const u = p.userData, e = Math.min(1, dt * 8), to = (o, k, v) => { o.rotation[k] += (v - o.rotation[k]) * e; };
   u.body.position.y = Math.sin(t * 1.6 + u.phase) * 0.004 + (u.walk ? Math.abs(Math.sin(t * 7)) * 0.02 : 0);
-  const sw = u.walk ? Math.sin(t * 7) * 0.45 : 0;
+  const ph = t * 7, sw = u.walk ? Math.sin(ph) * 0.42 : 0;
+  // הליכה: הברך מתכופפת כשהרגל חוזרת אחורה, הידיים מתנדנדות עם מרפק רפוי
   u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw;
-  u.arms[0].rotation.x = -sw * 0.6; u.arms[1].rotation.x = sw * 0.6;
-  if (u.wave) { u.arms[1].rotation.z = -2.5 + Math.sin(t * 6) * 0.25; } else if (!u.walk) u.arms[1].rotation.z += (-0.05 - u.arms[1].rotation.z) * Math.min(1, dt * 6);
-  if (u.sit) { u.legs[0].rotation.x = u.legs[1].rotation.x = -1.45; }
-  if (u.work) { const k = Math.sin(t * 5) * 0.2; u.arms[0].rotation.x = -0.85 + k; u.arms[1].rotation.x = -0.85 + k; }
-  if (u.reach) u.arms[1].rotation.x = -1.25;
+  u.knees[0].rotation.x = u.walk ? Math.max(0, Math.sin(ph + 1.2)) * 0.75 : 0; u.knees[1].rotation.x = u.walk ? Math.max(0, -Math.sin(ph + 1.2)) * 0.75 : 0;
+  let ax = [-sw * 0.6, sw * 0.6], ex = [-0.14 - Math.max(0, sw) * 0.4, -0.14 - Math.max(0, -sw) * 0.4];
+  if (u.sit) { u.legs[0].rotation.x = u.legs[1].rotation.x = -1.45; u.knees[0].rotation.x = u.knees[1].rotation.x = 1.45; ax = [-0.2, -0.2]; ex = [-0.75, -0.75]; }
+  if (u.work) { const k = Math.sin(t * 5) * 0.18; ax = [-0.55 + k, -0.55 - k]; ex = [-1.0, -1.0]; }
+  if (u.reach) { ax[1] = -1.2; ex[1] = -0.15; }
+  u.arms[0].rotation.x = u.walk ? ax[0] : u.arms[0].rotation.x + (ax[0] - u.arms[0].rotation.x) * e;
+  u.arms[1].rotation.x = u.walk ? ax[1] : u.arms[1].rotation.x + (ax[1] - u.arms[1].rotation.x) * e;
+  to(u.elbows[0], 'x', ex[0]);
+  if (u.wave) { u.arms[1].rotation.z = -2.5 + Math.sin(t * 6) * 0.25; u.elbows[1].rotation.x = -0.35; } else { to(u.arms[1], 'z', -0.05); to(u.elbows[1], 'x', ex[1]); }
   u.mouth.scale.y = u.talk ? 1 + Math.abs(Math.sin(t * 13)) * 2.5 : 1;
+  if (u.talk && !u.walk && !u.work && !u.wave) { u.arms[0].rotation.x += Math.sin(t * 2.3 + u.phase) * 0.004; u.elbows[0].rotation.x += Math.sin(t * 3.1) * 0.01; }
   if (lookAt) { const q = p.worldToLocal(lookAt.clone()); const yaw = THREE.MathUtils.clamp(Math.atan2(q.x, q.z), -0.9, 0.9); u.head.rotation.y += (yaw - u.head.rotation.y) * Math.min(1, dt * 3); u.head.rotation.z = Math.sin(t * 0.5 + u.phase) * 0.03; }
 }
 
