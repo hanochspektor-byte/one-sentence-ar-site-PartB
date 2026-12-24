@@ -214,7 +214,9 @@ function hintText() {
   if (live.length && !live.some(onScreen)) return look.gyro ? 'לסובב את הטלפון אל הנקודה בשולי המסך' : 'לגרור את המסך אל הנקודה בשוליים';
   return hands ? (onStand ? 'לצבוט באוויר מול המסך, על מה שמסומן' : 'להושיט יד ולצבוט על מה שמסומן') : mobile ? 'לגעת במה שמסומן בטבעת אור' : 'ללחוץ על מה שמסומן בטבעת אור';
 }
+let toastT = '', toastEnd = 0; const toast = t => { toastT = t; toastEnd = performance.now() + 4500; };
 function updateHint(now) {
+  if (now < toastEnd && hintProg === null) { $('hint-t').textContent = toastT; $('hint-bar').style.opacity = 0; $('hint').classList.add('on'); return; }
   if (pend !== pendSeen) { pendSeen = pend; pendT = now; }
   const show = started && pend && (now - pendT > hintDelay / sp() || hintProg !== null), el = $('hint');
   if (show) { const t = hintText(); if ($('hint-t').textContent !== t) $('hint-t').textContent = t; $('hint-bar').style.transform = `scaleX(${hintProg ?? 0})`; $('hint-bar').style.opacity = hintProg === null ? 0 : 1; }
@@ -878,6 +880,7 @@ const ghost = (() => {
     f.forEach((id, j) => { const m = new THREE.Mesh(joint, skin); m.userData = { id, r: RAD[fi] * (1.02 - j * 0.1) * (fi && !j ? 1.25 : 1) }; g.add(m); joints.push(m); });
     const n = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), nailM); n.userData = { a: f[2], b: f[3], r: RAD[fi] * 0.78 }; g.add(n); nails.push(n);
   });
+  { const m = new THREE.Mesh(joint, skin); m.userData = { id: 0, r: 0.019 }; g.add(m); joints.push(m); } // שורש כף היד
   // כף היד: לוח עבה שנבנה מהמפרקים 0,1,2,5,9,13,17. הצד של כף היד בהיר יותר מהגב
   const RIM = [0, 1, 2, 5, 9, 13, 17], nV = RIM.length;
   const pg = new THREE.BufferGeometry(), pos = new Float32Array((nV + 1) * 2 * 3), idx = [];
@@ -886,11 +889,11 @@ const ghost = (() => {
   const bot = idx.length; for (let i = 0; i < nV; i++) { const j = (i + 1) % nV, o = nV + 1; idx.push(i, o + i, j, j, o + i, o + j); }
   pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setIndex(idx); pg.addGroup(0, top, 0); pg.addGroup(top, idx.length - top, 1);
   const palm = new THREE.Mesh(pg, [palmSkin, backSkin]); palm.frustumCulled = false; g.add(palm);
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.03, 0.24, 12, 1), skin), cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.2, 12, 1), sleeve); g.add(arm, cuff);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.0185, 0.24, 12, 1), skin), cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.034, 0.2, 12, 1), sleeve); g.add(arm, cuff);
   g.userData = { bones, joints, nails, palm, pos, arm, cuff, RIM, top, k: 0 }; g.visible = false; camera.add(g); return g;
 })();
 function handTap(nx, ny) { onTap((nx + 1) / 2 * innerWidth, (1 - ny) / 2 * innerHeight); }
-const handRay = new THREE.Raycaster(), hv = Array.from({ length: 21 }, () => new THREE.Vector3()), _u = new THREE.Vector3(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), Y1 = new THREE.Vector3(0, 1, 0);
+const handRay = new THREE.Raycaster(), hv = Array.from({ length: 21 }, () => new THREE.Vector3()), _u = new THREE.Vector3(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _w = new THREE.Vector3(), _side = new THREE.Vector3(), _m4 = new THREE.Matrix4(), Y1 = new THREE.Vector3(0, 1, 0);
 const place = (m, a, b, r, len = null) => { _u.subVectors(b, a); const L = len ?? _u.length(); m.position.addVectors(a, b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Y1, _u.normalize()); m.scale.set(r, L, r); };
 function buildHand() {
   const u = ghost.userData, HS = 1.05; hands.pts.forEach((p, i) => hv[i].set(p[0], p[1], p[2]).multiplyScalar(HS));
@@ -898,14 +901,23 @@ function buildHand() {
   _n.subVectors(hv[5], hv[0]).cross(_v.subVectors(hv[17], hv[0])).normalize().multiplyScalar(hands.palmSign);
   for (const m of u.bones) place(m, hv[m.userData.a], hv[m.userData.b], m.userData.r);
   for (const m of u.joints) { m.position.copy(hv[m.userData.id]); m.scale.setScalar(m.userData.r); }
-  for (const m of u.nails) { const a = hv[m.userData.a], b = hv[m.userData.b], r = m.userData.r; _u.subVectors(b, a).normalize(); m.position.copy(b).addScaledVector(_u, -r * 0.6).addScaledVector(_n, -r * 0.85); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(_v.crossVectors(_u, _n).normalize(), _u, _n)); m.scale.set(r * 1.5, r * 1.9, r * 0.35); }
+  // ציפורן: בגב של הפרק האחרון. הגב של כל אצבע מסתובב יחד עם הכיפוף שלה
+  _side.subVectors(hv[5], hv[17]).normalize();
+  u.nails.forEach((m, i) => {
+    const a = hv[m.userData.a], b = hv[m.userData.b], r = m.userData.r; _u.subVectors(b, a).normalize();
+    if (i === 0) { _v.subVectors(hv[3], hv[2]).normalize().sub(_u); if (_v.lengthSq() < 0.02) _v.copy(_n).negate(); } // אגודל: הצד שממנו הוא מתכופף
+    else { _v.crossVectors(_u, _side); _w.subVectors(hv[9], hv[0]).cross(_side); if (_w.dot(_n) > 0) _v.negate(); }
+    _v.addScaledVector(_u, -_v.dot(_u)).normalize(); // _v = כיוון הגב של האצבע
+    m.position.copy(b).addScaledVector(_u, -r * 0.6).addScaledVector(_v, r * 0.85);
+    m.quaternion.setFromRotationMatrix(_m4.makeBasis(_w.crossVectors(_u, _v).normalize(), _u, _v)); m.scale.set(r * 1.5, r * 1.9, r * 0.35);
+  });
   const P = u.pos, T = 0.014, nV = u.RIM.length; let cx = 0, cy = 0, cz = 0;
   u.RIM.forEach((id, i) => { const p = hv[id]; P.set([p.x + _n.x * T, p.y + _n.y * T, p.z + _n.z * T], i * 3); P.set([p.x - _n.x * T, p.y - _n.y * T, p.z - _n.z * T], (nV + 1 + i) * 3); cx += p.x; cy += p.y; cz += p.z; });
   cx /= nV; cy /= nV; cz /= nV; P.set([cx + _n.x * T * 1.6, cy + _n.y * T * 1.6, cz + _n.z * T * 1.6], nV * 3); P.set([cx - _n.x * T * 1.3, cy - _n.y * T * 1.3, cz - _n.z * T * 1.3], (2 * nV + 1) * 3);
   const g = u.palm.geometry; g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
   // אמה ושרוול, ממשיכים מפרק כף היד אחורה
   _u.subVectors(hv[0], hv[9]).normalize(); u.arm.quaternion.setFromUnitVectors(Y1, _u); u.cuff.quaternion.copy(u.arm.quaternion);
-  u.arm.position.copy(hv[0]).addScaledVector(_u, 0.1); u.cuff.position.copy(hv[0]).addScaledVector(_u, 0.27);
+  u.arm.position.copy(hv[0]).addScaledVector(_u, 0.122); u.cuff.position.copy(hv[0]).addScaledVector(_u, 0.27);
 }
 function updateHands(dt) {
   if (!hands) return;
@@ -924,16 +936,17 @@ function updateHands(dt) {
     const t = pickAt(handRay); if (t && ambient.includes(t)) t.cb();
   }
 }
-async function initHands(note) {
+let handsState = ''; // מוצג בשורת הבדיקה
+async function initHands() {
   const facing = mobile && !onStand && !/front/.test(location.search) ? 'environment' : 'user';
-  note.textContent = 'מכינים את הידיים…';
+  handsState = 'טוען זיהוי יד…';
   try {
     const { startHands } = await import('./hands.js');
-    hands = await startHands({ facing });
-    hands.onPinch = handTap; hands.onGrab = handTap; hands.onPush = () => mot.onThrust?.();
-    note.textContent = 'הידיים מוכנות. מושיטים את היד אל מאחורי הטלפון.';
-    if (mobile) { renderer.setPixelRatio(1); W.sun.shadow.mapSize.set(512, 512); W.sun.shadow.map?.dispose(); W.sun.shadow.map = null; } // משאירים מעבד גרפי לזיהוי
-  } catch (e) { console.warn('hands', e); hands = null; note.textContent = 'בלי מצלמה הפעם. משחקים במגע.'; }
+    const h = await startHands({ facing });
+    h.onPinch = handTap; h.onGrab = handTap; h.onPush = () => mot.onThrust?.(); hands = h;
+    if (mobile) { renderer.setPixelRatio(1); W.sun.shadow.mapSize.set(512, 512); W.sun.shadow.map?.dispose(); W.sun.shadow.map = null; } // פחות עומס בזמן זיהוי
+    toast(h.mirror ? 'היד מוכנה. מרימים אותה מול המסך' : 'היד מוכנה. מושיטים אותה אל מאחורי המכשיר');
+  } catch (e) { console.warn('hands', e); hands = null; handsState = 'אין יד: ' + (e?.name || '') + ' ' + (e?.message || e); toast(e?.name === 'NotAllowedError' ? 'אין אישור למצלמה. משחקים במגע' : 'זיהוי היד לא זמין. משחקים במגע'); }
 }
 
 // ---------- פרולוג: 1999, אורי בן 12. גם הדרכה קצרה: להסתכל, לגשת, להחזיק ----------
@@ -1094,7 +1107,7 @@ $('start').onclick = async () => {
   await Promise.all(["500 40px Heebo", "700 40px 'Amatic SC'", "500 40px 'Frank Ruhl Libre'"].map(f => document.fonts.load(f, 'אבג')));
   initAudio();
   onStand = mobile && document.querySelector('input[name=hold]:checked')?.value === 'stand'; if (onStand) look.gyro = false;
-  if ($('use-hands').checked) await initHands($('mode-note'));
+  if ($('use-hands').checked) initHands(); // לא מחכים: המשחק מתחיל, והיד מצטרפת כשהיא מוכנה
   if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { try { await DeviceOrientationEvent.requestPermission(); } catch (e) { } }
   if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) { try { await DeviceMotionEvent.requestPermission(); } catch (e) { } }
   $('fade').classList.add('on', 'instant'); $('intro').hidden = true; document.body.classList.add('started'); started = true;
@@ -1144,7 +1157,7 @@ renderer.setAnimationLoop(() => {
   const pl = pencilBoard.userData; if (pl.glow) for (const k of pl.glow) pl[k].material.emissive.setScalar(0.12 + Math.sin(t * 3) * 0.08);
   if ((frameN = (frameN + 1) % 3) === 0) updateGaze();
   updateEdges(); updateHint(performance.now());
-  if (DEBUG && (frameN === 0)) { fpsN++; const n = performance.now(); if (n - fpsT > 1000) { $('dbg').textContent = `fps ${Math.round(fpsN * 3000 / (n - fpsT))}` + (hands ? ` · ${hands.kind} · זיהוי ${hands.rate.toFixed(0)}/ש׳ · מודל ${hands.inf.toFixed(0)}ms · השהיה ${hands.lag.toFixed(0)}ms · יד ${hands.present ? 'כן' : 'לא'}` : ' · בלי ידיים'); fpsT = n; fpsN = 0; } }
+  if (DEBUG && (frameN === 0)) { fpsN++; const n = performance.now(); if (n - fpsT > 1000) { $('dbg').textContent = `fps ${Math.round(fpsN * 3000 / (n - fpsT))}` + (hands ? ` · ${hands.kind} · זיהוי ${hands.rate.toFixed(0)}/ש׳ · מודל ${hands.inf.toFixed(0)}ms · השהיה ${hands.lag.toFixed(0)}ms · יד ${hands.present ? 'כן' : 'לא'}` : ' · ' + (handsState || 'לחצו להתחיל')); fpsT = n; fpsN = 0; } }
   renderer.render(scene, camera);
 });
 
@@ -1164,3 +1177,5 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 
 // לבדיקות בלבד: next = לדלג על בועה, act = לבצע את הפעולה שמחכים לה, choose(id) = לבחור
 window.__dbg = { get hands() { return hands; }, set hands(h) { hands = h; }, ghost, S, look, next: () => waitTap?.(), act: () => pend?.tap?.(), choose: id => pend?.choose?.(id), get pend() { return pend; }, phone, get rig() { return rig.position; }, cast };
+// המודל נטען ברקע כבר במסך הפתיחה, כדי שהיד תהיה מוכנה כשהמשחק מתחיל
+if ($('use-hands').checked) import('./hands.js').then(h => h.preloadHands()).catch(() => { });

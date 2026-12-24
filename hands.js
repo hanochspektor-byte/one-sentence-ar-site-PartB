@@ -16,13 +16,16 @@ class OneEuro { // Casiez et al. 2012
 }
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
-async function workerDetector(cpu = false) {
-  const w = new Worker(new URL('./hands-worker.js', import.meta.url), { type: 'module' });
-  const delegate = await new Promise((ok, no) => { const to = setTimeout(() => no(new Error('timeout')), 25000); w.onmessage = e => { clearTimeout(to); e.data.ready ? ok(e.data.delegate) : no(new Error(e.data.error)); }; w.onerror = e => { clearTimeout(to); no(e); }; w.postMessage({ init: true, cpu }); });
+async function workerDetector(cpu) {
+  const w = new Worker(new URL('./hands-worker.js?v=8', import.meta.url), { type: 'module' });
+  let delegate;
+  try {
+    delegate = await new Promise((ok, no) => { const to = setTimeout(() => no(new Error('timeout')), 60000); w.onmessage = e => { clearTimeout(to); e.data.ready ? ok(e.data.delegate) : no(new Error(e.data.error)); }; w.onerror = e => { clearTimeout(to); no(new Error(e.message || 'worker')); }; w.postMessage({ init: true, cpu }); });
+  } catch (e) { w.terminate(); throw e; }
   let cb = null; const st = { inf: 0 }; w.onmessage = e => { st.inf += ((e.data.inf || 0) - st.inf) * 0.2; cb?.(e.data.res); };
   return {
     kind: 'worker ' + delegate, st,
-    detect: async (video, ts) => { let frame; try { frame = await createImageBitmap(video, { resizeWidth: 320, resizeHeight: Math.round(320 * video.videoHeight / video.videoWidth) || 240, resizeQuality: 'low' }); } catch (e) { frame = await createImageBitmap(video); } return new Promise(r => { cb = r; w.postMessage({ frame, ts }, [frame]); }); },
+    detect: async (video, ts) => { let frame; try { frame = await createImageBitmap(video, { resizeWidth: 320, resizeHeight: Math.round(320 * video.videoHeight / video.videoWidth) || 240, resizeQuality: 'low' }); } catch (e) { frame = await createImageBitmap(video); } return new Promise((r, no) => { const to = setTimeout(() => no(new Error('stuck')), 4000); cb = v => { clearTimeout(to); r(v); }; w.postMessage({ frame, ts }, [frame]); }); },
     close: () => w.terminate(),
   };
 }
@@ -39,12 +42,22 @@ async function localDetector(cpu = false) {
   };
 }
 
+// טעינת המודל (כ־20MB) מתחילה כבר במסך הפתיחה, ברקע. ברירת המחדל: worker על המעבד הרגיל,
+// כי המעבד הגרפי עסוק בציור המשחק, ושני הדברים יחד מעכבים זה את זה. ?gpu ו־?local להשוואה
+let ready = null;
+export function preloadHands() {
+  const q = location.search;
+  ready ??= (/local/.test(q) ? localDetector(false) : workerDetector(!/gpu/.test(q)).catch(e => { console.warn('hands worker', e); return localDetector(true); }));
+  ready.catch(() => { ready = null; });
+  return ready;
+}
+
 export async function startHands({ facing = 'environment', video = null } = {}) {
   if (!video) {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 30 } }, audio: false });
     video = document.createElement('video'); video.playsInline = true; video.muted = true; video.srcObject = stream; await video.play();
   }
-  const q = location.search; let det; try { if (/local/.test(q)) throw new Error('local'); det = await workerDetector(/cpu/.test(q)); } catch (e) { console.warn('hands worker', e); det = await localDetector(/cpu/.test(q)); }
+  const det = await preloadHands();
   const mirror = facing === 'user';
   const fx = new OneEuro(2.2, 3), fy = new OneEuro(2.2, 3), fs = new OneEuro(1.0, 2);
   const fp = Array.from({ length: 63 }, () => new OneEuro(2.5, 25));
@@ -69,8 +82,8 @@ export async function startHands({ facing = 'environment', video = null } = {}) 
       // צורת היד בתלת־ממד (מטרים, סביב מרכז היד), במערכת של המצלמה ב־three: x ימינה, y למעלה, z אל המצלמה
       const sx = mirror ? -1 : 1;
       WL.forEach((p, i) => { const o = this.pts[i]; o[0] = fp[i * 3].f(p.x * sx, ts); o[1] = fp[i * 3 + 1].f(-p.y, ts); o[2] = fp[i * 3 + 2].f(-p.z, ts); });
-      // איזה צד של כף היד פונה אלינו: לפי יד ימין/שמאל (MediaPipe מניח תמונה הפוכה, ולכן התווית הפוכה)
-      this.palmSign = (r.hd === 'Left' ? 1 : -1) * sx;
+      // איזה צד של כף היד פונה אלינו: לפי יד ימין/שמאל (נבדק מול תמונות של ידיים אמיתיות)
+      this.palmSign = (r.hd === 'Right' ? 1 : -1) * sx;
       const palm = d3(WL[0], WL[9]) || 0.001;
       const ext = [[8, 6], [12, 10], [16, 14], [20, 18]].filter(([t, p]) => d3(WL[t], WL[0]) > d3(WL[p], WL[0]) * 1.1).length;
       const pd = d3(WL[4], WL[8]) / palm, pinch = this.pinch ? pd < 0.45 : pd < 0.3, fist = ext === 0 && !pinch;

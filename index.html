@@ -8,8 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@400;500&family=Heebo:wght@300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<link rel="stylesheet" href="style.css?v=8">
+<!-- v: להעלות בכל עדכון, כדי שהטלפון לא יערבב קבצים ישנים וחדשים -->
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./people.js": "./people.js?v=8", "./world.js": "./world.js?v=8", "./phone.js": "./phone.js?v=8", "./places.js": "./places.js?v=8", "./story.js": "./story.js?v=8", "./hands.js": "./hands.js?v=8" } }</script>
 </head>
 <body>
 <div id="overlay">
@@ -49,6 +50,6 @@
 <div id="grain"></div>
 <div id="fade"><p id="cap"></p><p id="narr"></p></div>
 <canvas id="c"></canvas>
-<script type="module" src="main.js"></script>
+<script type="module" src="main.js?v=8"></script>
 </body>
 </html>
