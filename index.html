@@ -18,10 +18,11 @@
   <section id="intro">
     <p class="kicker">משחק קצר · כ־15 דקות · אתם אורי</p>
     <h1>משפט אחד,<br>משמעות גדולה</h1>
-    <p class="lead">קריית ים, 18:30. לפני שבועיים אבא מת.<br>הסירה שבנה 19 שנה עומדת בחצר, ועוד לא נגעה במים.</p>
+    <p class="lead">אבא בנה סירה בחצר 19 שנה, והיא אף פעם לא נגעה במים.<br>לפני שבועיים הוא מת. עד מחר ב־8:00 צריך שורה אחת למצבה.</p>
+    <label class="hands-opt"><input type="checkbox" id="use-hands"> לשחק עם הידיים (מצלמה)</label>
     <button id="start" class="pencil-btn">להתחיל</button>
     <p id="mode-note" class="small"></p>
-    <p class="small dim">מומלץ: טלפון לרוחב ואוזניות.</p>
+    <p class="small dim">מומלץ: טלפון, אוזניות, ודף ועט לידכם.</p>
   </section>
   <!-- חיצים לכיוון מטרות מחוץ למסך -->
   <div id="edges"></div>
@@ -31,11 +32,15 @@
   <!-- סוף הפרוטוטייפ -->
   <section id="outro" hidden>
     <p class="kicker">נחרת על האבן</p>
+    <img id="outro-ink" alt="" hidden>
     <h2 id="outro-title"></h2>
     <p id="outro-body" class="lead"></p>
     <button id="again" class="pencil-btn">מההתחלה</button>
   </section>
 </div>
+<!-- דף לכתיבה באצבע (כשאין מצלמה) -->
+<section id="pad" hidden><p>כתבו את השורה למצבה, בכתב היד שלכם</p><canvas id="pad-c"></canvas><div><button id="pad-clear" class="pencil-btn small-btn">לנקות</button><button id="pad-done" class="pencil-btn small-btn">לשלוח למאיר</button></div></section>
+<div id="grain"></div>
 <div id="fade"><p id="cap"></p></div>
 <canvas id="c"></canvas>
 <script type="module" src="main.js"></script>

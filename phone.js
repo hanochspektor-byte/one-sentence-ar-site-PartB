@@ -24,6 +24,7 @@ export function makePhone(camera) {
       const bg = x.createLinearGradient(0, 0, 0, SH); bg.addColorStop(0, '#22324d'); bg.addColorStop(1, '#141b29'); x.fillStyle = bg; x.fillRect(0, 0, SW, SH);
       x.direction = 'rtl'; x.textAlign = 'center'; x.fillStyle = '#fff';
       x.font = '500 22px Heebo'; x.fillText(this.time, SW / 2, 38);
+      if (this.battery != null) { const b = this.battery, low = b < 15; x.strokeStyle = low ? '#ff8a7a' : '#fff'; x.lineWidth = 2; x.strokeRect(24, 24, 34, 16); x.fillStyle = low ? '#ff6a5a' : '#fff'; x.fillRect(26, 26, 30 * b / 100, 12); x.fillRect(58, 29, 3, 6); x.font = '500 17px Heebo'; x.textAlign = 'left'; x.fillText(b + '%', 66, 38); x.textAlign = 'center'; x.fillStyle = '#fff'; }
       this.buttons = [];
       const btn = (label, y, h, col = 'rgba(255,255,255,0.14)', id) => { x.fillStyle = col; x.beginPath(); x.roundRect(26, y, SW - 52, h, 22); x.fill(); x.strokeStyle = '#fff4d6'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#fff'; x.font = '500 25px Heebo'; wrapCenter(x, label, SW / 2, y + h / 2, SW - 90, 32); this.buttons.push({ id, y0: y, y1: y + h }); };
       if (this.mode === 'call') {
@@ -46,6 +47,15 @@ export function makePhone(camera) {
         }
         if (this.mode === 'choice') { x.textAlign = 'center'; let yy = SH - 40 - this.choices.length * 128; for (const ch of this.choices) { btn(ch.t, yy, 112, 'rgba(255,255,255,0.12)', ch.id); yy += 128; } }
       } else if (this.mode === 'light') { x.fillStyle = '#fffbe8'; x.fillRect(0, 0, SW, SH); }
+      else if (this.mode === 'camera') {
+        const v = this.video; x.fillStyle = '#000'; x.fillRect(0, 60, SW, SH - 60);
+        if (v && v.videoWidth) { const k = Math.max(SW / v.videoWidth, (SH - 60) / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k; x.drawImage(v, (SW - w) / 2, 60 + (SH - 60 - h) / 2, w, h); }
+        const gw = SW * 0.8, gh = gw * 0.4, gx = (SW - gw) / 2, gy = 60 + (SH - 60 - gh) / 2 - 30; x.strokeStyle = '#fff4d6'; x.lineWidth = 3; x.setLineDash([10, 8]); x.strokeRect(gx, gy, gw, gh); x.setLineDash([]);
+        x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, 70, SW, 66); x.fillStyle = '#fff'; x.font = '500 20px Heebo'; x.fillText('כתבו את השורה ביד על דף,', SW / 2, 98); x.fillText('והכניסו אותה למסגרת', SW / 2, 124);
+        x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(0, 520, SW, 200); x.fillStyle = '#fff'; x.beginPath(); x.arc(SW / 2, 630, 40, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(SW / 2, 630, 50, 0, 7); x.stroke();
+        x.font = '500 18px Heebo'; x.fillText('או: לכתוב באצבע', SW / 2, 556);
+        this.buttons.push({ id: 'finger', y0: 530, y1: 572 }, { id: 'shoot', y0: 578, y1: 700 });
+      }
       tex.needsUpdate = true;
     },
     // תאריך-שעה, פתק, טיוטה
@@ -59,6 +69,7 @@ export function makePhone(camera) {
       const e = this.up;
       g.position.set(0.02 - 0.02 * e, -0.5 + 0.43 * e, -0.32 + 0.02 * e);
       g.rotation.set(-0.15 + 0.12 * e, 0, (1 - e) * 0.2);
+      if (this.mode === 'camera') this.draw();
       if (this.mode === 'talk') { this.wave = t * 6; if ((this._wt = (this._wt || 0) + dt) > 0.12) { this._wt = 0; this.draw(); } }
       if (this.buzz > 0) { this.buzz -= dt; const on = Math.sin(t * 9) > 0.2; g.position.x += on ? Math.sin(t * 90) * 0.003 : 0; }
       g.visible = this.up > 0.01 || this.buzz > 0;

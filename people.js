@@ -17,6 +17,10 @@ const LOOK = {
   yosef: { h: 0.98, skin: 0xdba27c, shirt: 0xb5a074, pants: 0x5b5148, apron: 0x7a4f2e, hair: 0xe9e4dc, bald: true, cap: 0x4c5a6b, mustache: true, stoop: 0.1 },
   nadav: { h: 1.1, skin: 0xd9a07a, shirt: 0xf3f0ea, pants: 0x3b4a63, apron: 0x2d2d2d, hair: 0x2b1f18, curly: true, towel: true },
   dana: { h: 1.03, skin: 0xf0c3a1, shirt: 0x4f8a8b, pants: 0x2f3f57, hair: 0x6a3f24, pony: true },
+  // אבא (אבנר): מופיע רק בזיכרונות
+  avner: { h: 1.1, skin: 0xe0a47e, shirt: 0x7d9bb0, pants: 0x5a4a3a, apron: 0x8a6a4a, hair: 0x5b4a3c, mustache: true },
+  momYoung: { h: 1.0, skin: SKIN, shirt: 0xd98a7a, pants: 0xd98a7a, skirt: 0xc77a6a, hair: 0x4a2f22, bun: true },
+  danaPast: { h: 1.03, skin: 0xf0c3a1, shirt: 0xd6a84f, pants: 0x2f3f57, hair: 0x6a3f24, pony: true },
   driver: { h: 1.05, skin: 0xc68e66, shirt: 0xd9813b, pants: 0x3d3d3d, hair: 0x1f1a17, cap: 0xd9813b },
 };
 
@@ -60,6 +64,7 @@ export function animatePerson(p, t, dt, lookAt) {
   u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw;
   u.arms[0].rotation.x = -sw * 0.7; u.arms[1].rotation.x = sw * 0.7;
   if (u.wave) { u.arms[1].rotation.z = -2.6 + Math.sin(t * 8) * 0.35; } else if (!u.walk) u.arms[1].rotation.z += (-0.12 - u.arms[1].rotation.z) * Math.min(1, dt * 6);
+  if (u.sit) { u.legs[0].rotation.x = u.legs[1].rotation.x = -1.45; }
   if (u.work) { const k = Math.sin(t * 6) * 0.25; u.arms[0].rotation.x = -0.9 + k; u.arms[1].rotation.x = -0.9 + k; }
   if (u.reach) u.arms[1].rotation.x = -1.3;
   u.mouth.scale.y = u.talk ? 0.6 + Math.abs(Math.sin(t * 14)) * 1.4 : 1;

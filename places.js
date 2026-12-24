@@ -83,13 +83,17 @@ export function buildCemetery() {
   const slab = box(1.0, 0.4, 2.0, W(0xe9e5dc), [0, 0.2, -6.2], 1.02); g.add(slab);
   const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const top = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 1.96), new THREE.MeshLambertMaterial({ map: tex })); top.rotation.x = -Math.PI / 2; top.position.set(0, 0.405, -6.2); g.add(top);
-  const engrave = (line, progress = 1) => {
+  const engrave = (line, progress = 1, ink = null) => {
     const x = c.getContext('2d'); x.fillStyle = '#e9e5dc'; x.fillRect(0, 0, 512, 1024);
     for (let i = 0; i < 800; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; x.fillRect(Math.random() * 512, Math.random() * 1024, 3, 3); }
     x.fillStyle = '#4a4740'; x.direction = 'rtl'; x.textAlign = 'center';
     x.font = '600 64px "Frank Ruhl Libre", serif'; x.fillText('אבנר', 256, 190);
     x.font = '400 34px "Frank Ruhl Libre", serif'; x.fillText('איש יקר', 256, 250);
-    if (line) { x.font = '600 50px "Frank Ruhl Libre", serif'; x.fillStyle = '#2f2c27'; const words = line.split(' '), out = []; let l = ''; for (const w of words) { const t = l ? l + ' ' + w : w; if (x.measureText(t).width > 440 && l) { out.push(l); l = w; } else l = t; } out.push(l); const shown = Math.ceil(out.length * progress); out.slice(0, shown).forEach((s, i) => x.fillText(s, 256, 380 + i * 70)); }
+    if (ink) { // כתב היד של השחקן, נחרת מימין לשמאל
+      const k = Math.min(440 / ink.width, 300 / ink.height), w = ink.width * k, h = ink.height * k, x0 = 256 - w / 2, y0 = 330, sw = ink.width * progress;
+      x.save(); x.globalAlpha = 0.5; x.filter = 'brightness(4)'; x.drawImage(ink, ink.width - sw, 0, sw, ink.height, x0 + w - sw * k + 2, y0 + 2, sw * k, h); x.restore();
+      x.drawImage(ink, ink.width - sw, 0, sw, ink.height, x0 + w - sw * k, y0, sw * k, h);
+    } else if (line) { x.font = '600 50px "Frank Ruhl Libre", serif'; x.fillStyle = '#2f2c27'; const words = line.split(' '), out = []; let l = ''; for (const w of words) { const t = l ? l + ' ' + w : w; if (x.measureText(t).width > 440 && l) { out.push(l); l = w; } else l = t; } out.push(l); const shown = Math.ceil(out.length * progress); out.slice(0, shown).forEach((s, i) => x.fillText(s, 256, 380 + i * 70)); }
     tex.needsUpdate = true;
   };
   engrave('');
@@ -109,4 +113,77 @@ export function buildTruck() {
   const arm = box(0.2, 0.2, 2.8, W(0xe8c23a), [0, 0, 0], 1.04); arm.rotation.y = Math.PI / 2; arm.position.set(-1.2, 0.2, 0); crane.add(arm);
   crane.rotation.z = 0.5;
   return { g, crane };
+}
+
+// ---------- זיכרונות ----------
+// הסלון של פעם: ספה, טלוויזיה מהבהבת, שטיח, מנורה. ערב סרט
+export function buildLiving() {
+  const g = new THREE.Group(); g.visible = false;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshLambertMaterial({ color: 0xcdb89a })); floor.rotation.x = -Math.PI / 2; g.add(floor);
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(1.4, 28), new THREE.MeshLambertMaterial({ color: 0xa8584a })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.01, -0.6); rug.scale.set(1.3, 1, 1); g.add(rug);
+  const wallM = W(0xe9d6b8);
+  g.add(box(6, 2.8, 0.15, wallM, [0, 1.4, -3]), box(0.15, 2.8, 6, wallM, [-3, 1.4, 0]), box(0.15, 2.8, 6, wallM, [3, 1.4, 0]), box(6, 2.8, 0.15, wallM, [0, 1.4, 3]));
+  g.add(box(6, 0.1, 6, W(0xf4ead8), [0, 2.8, 0]));
+  // ספה (הצופה יושב עליה) וטלוויזיה
+  const sofaM = W(0x6f8a6a);
+  g.add(box(2.4, 0.45, 0.9, sofaM, [0, 0.25, 1.6], 1.02), box(2.4, 0.6, 0.25, sofaM, [0, 0.75, 2.0], 1.02), box(0.25, 0.65, 0.9, sofaM, [-1.2, 0.45, 1.6], 1.02), box(0.25, 0.65, 0.9, sofaM, [1.2, 0.45, 1.6], 1.02));
+  g.add(box(1.4, 0.5, 0.45, W(0x7b5b3f), [0, 0.25, -2.6], 1.02));
+  const tv = box(1.0, 0.75, 0.5, W(0x3a3633), [0, 0.88, -2.6], 1.03); g.add(tv);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.58), new THREE.MeshBasicMaterial({ color: 0x9fc4e8 })); scr.position.set(0, 0.9, -2.34); g.add(scr);
+  const tvl = new THREE.PointLight(0x9fc4e8, 3, 6, 1.5); tvl.position.set(0, 1, -1.8); g.add(tvl);
+  const lampL = new THREE.PointLight(0xffc27a, 2.5, 6, 1.5); lampL.position.set(-2.2, 1.6, 1.2); g.add(lampL);
+  g.add(box(0.06, 1.5, 0.06, W(0x3a3633), [-2.2, 0.75, 1.2]));
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.3, 16, 1, true), W(0xf2d9a6)); shade.position.set(-2.2, 1.6, 1.2); g.add(shade);
+  // קערת פופקורן על השולחן
+  g.add(box(0.9, 0.06, 0.5, W(0x8a6440), [0.3, 0.42, 0.6], 1.03));
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), W(0xc0643f)); bowl.position.set(0.3, 0.6, 0.6); bowl.rotation.x = Math.PI; g.add(bowl);
+  for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), W(0xfff3d6)); p.position.set(0.3 + (Math.random() - 0.5) * 0.18, 0.52 + Math.random() * 0.04, 0.6 + (Math.random() - 0.5) * 0.18); g.add(p); }
+  // תמונה של הסירה על הקיר: עדיין שלד
+  const frT = canvasTex(256, 192, (x) => { x.fillStyle = '#f3e9d4'; x.fillRect(0, 0, 256, 192); x.strokeStyle = '#5a4030'; x.lineWidth = 4; for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(40 + i * 30, 70, 40, 0.2, Math.PI - 0.2); x.stroke(); } x.fillStyle = '#5a4030'; x.fillRect(30, 108, 200, 8); });
+  const fr = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.45), new THREE.MeshBasicMaterial({ map: frT })); fr.position.set(1.6, 1.6, -2.9); g.add(fr);
+  return { g, tv: scr, tvl, bowl, seat: new THREE.Vector3(0.45, 1.05, 1.6), dadAt: new THREE.Vector3(-0.45, 0.2, 1.5), momAt: new THREE.Vector3(-0.95, 0.2, 1.5) };
+}
+
+// שלד הסירה: שדרה וצלעות, כמו שהייתה כשאורי היה בן 12
+export function buildFrame() {
+  const g = new THREE.Group(), wood = W(0xd9b07a);
+  g.add(box(3.4, 0.1, 0.12, wood, [0, 0.35, 0], 1.04)); // שדרה
+  for (let i = 0; i < 9; i++) {
+    const x = -1.4 + i * 0.35, r = 0.55 * Math.sqrt(Math.max(0.15, 1 - Math.pow(x / 1.7, 2)));
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(r, 0.025, 6, 20, Math.PI), wood); rib.rotation.set(0, Math.PI / 2, Math.PI); rib.position.set(x, 0.35 + r, 0); g.add(rib);
+  }
+  [[-0.85, -0.3], [-0.85, 0.3], [0.85, -0.3], [0.85, 0.3]].forEach(([x, z]) => g.add(box(0.45, 0.24, 0.22, W(0x9a9893), [x, 0.12, z], 1.04)));
+  // קרש ארוך שאבא מקצע, ואורי מחזיק את הקצה
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 0.2), W(0xe2c08a)); plank.position.set(0.2, 0.95, 1.2); outline(plank, 1.02); g.add(plank);
+  const horse = (x) => { g.add(box(0.08, 0.9, 0.5, W(0x8a6a4c), [x, 0.45, 1.2], 1.04)); };
+  horse(1.2);
+  return { g, plank };
+}
+
+// שולחן בחצר בפסח: לפטופ פתוח, כוסות יין
+export function buildPesach() {
+  const g = new THREE.Group();
+  g.add(box(1.6, 0.06, 0.9, W(0xf2efe8), [-0.6, 0.75, 0.2], 1.03));
+  [[-1.3, -0.15], [0.1, -0.15], [-1.3, 0.55], [0.1, 0.55]].forEach(([x, z]) => g.add(box(0.05, 0.72, 0.05, W(0x5b4636), [x, 0.37, z])));
+  const lap = new THREE.Group(); lap.position.set(-0.55, 0.79, 0.35);
+  lap.add(box(0.36, 0.02, 0.25, W(0x9a9ca2), [0, 0, 0], 1.04));
+  const scrC = document.createElement('canvas'); scrC.width = 256; scrC.height = 160; const tex = new THREE.CanvasTexture(scrC); tex.colorSpace = THREE.SRGBColorSpace;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.22), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, 0.12, -0.13); scr.rotation.x = -0.25; lap.add(scr);
+  g.add(lap);
+  const drawMail = (n, title) => { const x = scrC.getContext('2d'); x.fillStyle = '#f4f6fa'; x.fillRect(0, 0, 256, 160); x.fillStyle = '#2a4b8d'; x.fillRect(0, 0, 256, 24); x.fillStyle = '#fff'; x.font = '600 14px Heebo'; x.direction = 'rtl'; x.textAlign = 'right'; x.fillText('דואר נכנס (' + n + ')', 246, 17); x.fillStyle = '#333'; x.font = '500 15px Heebo'; for (let i = 0; i < 5; i++) { x.fillStyle = i === 0 ? '#c8443a' : '#555'; x.fillText(i === 0 ? title : ['בריף: רשת מזרנים', 'תיקונים לקמפיין', 'פגישה מחר 9:00', 'RE: סלוגן'][i - 1], 246, 48 + i * 24); } tex.needsUpdate = true; };
+  drawMail(3, 'דחוף: הסלוגן למזרנים');
+  for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.1, 10), new THREE.MeshLambertMaterial({ color: 0x8a1f2c, transparent: true, opacity: 0.85 })); c.position.set(-1.1 + i * 0.25, 0.83, 0.05); g.add(c); }
+  return { g, lap, scr, drawMail, seat: new THREE.Vector3(-0.55, 1.15, 1.0) };
+}
+
+// כוכבים וירח ללילה
+export function buildStars() {
+  const n = 500, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = Math.acos(Math.random() * 0.9), r = 85; p.set([Math.cos(a) * Math.sin(e) * r, Math.cos(e) * r * 0.9 + 5, Math.sin(a) * Math.sin(e) * r], i * 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const g = new THREE.Group();
+  g.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xfff6e0, size: 0.35, fog: false, transparent: true, opacity: 0.85, depthWrite: false })));
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(2.4, 32), new THREE.MeshBasicMaterial({ color: 0xf4eedc, fog: false })); moon.position.set(30, 45, -55); moon.lookAt(0, 0, 0); g.add(moon);
+  const mg = glow('rgba(220,230,255,', 18); mg.position.copy(moon.position); mg.material.fog = false; g.add(mg);
+  g.visible = false; return g;
 }
