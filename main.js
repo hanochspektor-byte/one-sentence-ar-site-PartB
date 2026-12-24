@@ -924,13 +924,14 @@ function updateHands(dt) {
   }
 }
 async function initHands(note) {
-  const facing = mobile ? 'environment' : 'user';
+  const facing = mobile && !/front/.test(location.search) ? 'environment' : 'user';
   note.textContent = 'מכינים את הידיים…';
   try {
     const { startHands } = await import('./hands.js');
     hands = await startHands({ facing });
     hands.onPinch = handTap; hands.onGrab = handTap; hands.onPush = () => mot.onThrust?.();
     note.textContent = 'הידיים מוכנות. מושיטים את היד אל מאחורי הטלפון.';
+    if (mobile) { renderer.setPixelRatio(1); W.sun.shadow.mapSize.set(512, 512); W.sun.shadow.map?.dispose(); W.sun.shadow.map = null; } // משאירים מעבד גרפי לזיהוי
   } catch (e) { console.warn('hands', e); hands = null; note.textContent = 'בלי מצלמה הפעם. משחקים במגע.'; }
 }
 
@@ -1104,7 +1105,8 @@ $('mode-note').textContent = mobile ? 'מסתכלים סביב בסיבוב הט
 $('use-hands').checked = mobile && !!navigator.mediaDevices?.getUserMedia;
 
 // ---------- לולאה ----------
-let frameN = 0;
+let frameN = 0, fpsN = 0, fpsT = performance.now();
+const DEBUG = /debug/.test(location.search); if (DEBUG) { const d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;top:6px;left:6px;z-index:99;background:rgba(0,0,0,.7);color:#fff;font:13px monospace;padding:4px 8px;border-radius:6px;direction:rtl'; document.body.append(d); }
 const clock = new THREE.Clock(), camPos = new THREE.Vector3(), tmp = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
@@ -1137,6 +1139,7 @@ renderer.setAnimationLoop(() => {
   const pl = pencilBoard.userData; if (pl.glow) for (const k of pl.glow) pl[k].material.emissive.setScalar(0.12 + Math.sin(t * 3) * 0.08);
   if ((frameN = (frameN + 1) % 3) === 0) updateGaze();
   updateEdges(); updateHint(performance.now());
+  if (DEBUG && (frameN === 0)) { fpsN++; const n = performance.now(); if (n - fpsT > 1000) { $('dbg').textContent = `fps ${Math.round(fpsN * 3000 / (n - fpsT))}` + (hands ? ` · ${hands.kind} · זיהוי ${hands.rate.toFixed(0)}/ש׳ · מודל ${hands.inf.toFixed(0)}ms · השהיה ${hands.lag.toFixed(0)}ms · יד ${hands.present ? 'כן' : 'לא'}` : ' · בלי ידיים'); fpsT = n; fpsN = 0; } }
   renderer.render(scene, camera);
 });
 
