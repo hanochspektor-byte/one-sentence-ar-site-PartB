@@ -2,16 +2,16 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-bszCA+IXSgfnRP2788NDu7bPvVGMki4dyq+klo3FezQ='; worker-src 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-i3iS+7b44JwAnhAzvgGe/bis/Y4/q6y4GnTAba35/Ao='; worker-src 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1c2230">
 <title>משפט אחד, משמעות גדולה · פרוטוטייפ AR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@400;500&family=Heebo:wght@300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <!-- v: להעלות בכל עדכון, כדי שהטלפון לא יערבב קבצים ישנים וחדשים -->
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./xr.js": "./xr.js?v=18", "./people.js": "./people.js?v=18", "./world.js": "./world.js?v=18", "./phone.js": "./phone.js?v=18", "./places.js": "./places.js?v=18", "./story.js": "./story.js?v=18", "./hands.js": "./hands.js?v=18", "./handmesh.js": "./handmesh.js?v=18", "./handcam.js": "./handcam.js?v=18", "./assets.js": "./assets.js?v=18", "./traces.js": "./traces.js?v=18", "./puzzle.js": "./puzzle.js?v=18" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./xr.js": "./xr.js?v=19", "./people.js": "./people.js?v=19", "./world.js": "./world.js?v=19", "./phone.js": "./phone.js?v=19", "./places.js": "./places.js?v=19", "./story.js": "./story.js?v=19", "./hands.js": "./hands.js?v=19", "./handmesh.js": "./handmesh.js?v=19", "./handcam.js": "./handcam.js?v=19", "./assets.js": "./assets.js?v=19", "./traces.js": "./traces.js?v=19", "./puzzle.js": "./puzzle.js?v=19" } }</script>
 </head>
 <body>
 <div id="overlay">
@@ -44,20 +44,17 @@
   <!-- סוף הפרוטוטייפ -->
   <section id="outro" hidden>
     <p class="kicker">נחרת על האבן</p>
-    <img id="outro-ink" alt="" hidden>
     <h2 id="outro-title"></h2>
     <p id="outro-body" class="lead"></p>
-    <ul id="outro-journey"></ul>
     <p id="outro-stats"></p>
     <button id="again" class="pencil-btn">מההתחלה</button>
   </section>
 </div>
 <!-- דף לכתיבה באצבע (כשאין מצלמה) -->
-<section id="pad" hidden><p>כתבו את השורה למצבה, בכתב היד שלכם</p><canvas id="pad-c"></canvas><div><button id="pad-clear" class="pencil-btn small-btn">לנקות</button><button id="pad-done" class="pencil-btn small-btn">לשלוח למאיר</button></div></section>
 <div id="grain"></div>
 <div id="lids"><i></i><i></i></div>
 <div id="fade"><p id="cap"></p><p id="narr"></p></div>
 <canvas id="c"></canvas>
-<script type="module" src="main.js?v=18"></script>
+<script type="module" src="main.js?v=19"></script>
 </body>
 </html>

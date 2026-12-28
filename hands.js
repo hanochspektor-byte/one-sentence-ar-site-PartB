@@ -17,22 +17,24 @@ class OneEuro { // Casiez et al. 2012
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 async function workerDetector(cpu) {
-  const w = new Worker(new URL('./hands-worker.js?v=18', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./hands-worker.js?v=19', import.meta.url), { type: 'module' });
   let delegate;
   try {
     delegate = await new Promise((ok, no) => { const to = setTimeout(() => no(new Error('timeout')), 60000); w.onmessage = e => { clearTimeout(to); e.data.ready ? ok(e.data.delegate) : no(new Error(e.data.error)); }; w.onerror = e => { clearTimeout(to); no(new Error(e.message || 'worker')); }; w.postMessage({ init: true, cpu }); });
   } catch (e) { w.terminate(); throw e; }
-  let cb = null; const st = { inf: 0 }; w.onmessage = e => { st.inf += ((e.data.inf || 0) - st.inf) * 0.2; cb?.(e.data.res); };
+  let cb = null; const st = { inf: 0, crop: false, miss: 0 }; w.onmessage = e => { st.inf += ((e.data.inf || 0) - st.inf) * 0.2; cb?.(e.data.res); };
   return {
     kind: 'worker ' + delegate, st,
-    detect: async (video, ts) => { let frame; try { frame = await createImageBitmap(video, { resizeWidth: 320, resizeHeight: Math.round(320 * video.videoHeight / video.videoWidth) || 240, resizeQuality: 'low' }); } catch (e) { frame = await createImageBitmap(video); } return new Promise((r, no) => { const to = setTimeout(() => no(new Error('stuck')), 4000); cb = v => { clearTimeout(to); r(v); }; w.postMessage({ frame, ts }, [frame]); }); },
+    // חיתוך: כשאין יד, מחפשים לסירוגין בכל התמונה ובריבוע שבמרכז (שם יד רחוקה נראית גדולה יותר לזיהוי). כשנמצאה, נשארים באותו חיתוך
+    detect: async (video, ts) => { const W = video.width || video.videoWidth, H = video.height || video.videoHeight, sq = st.crop, s = Math.min(W, H) * 0.92, sx = sq ? (W - s) / 2 : 0, sy = sq ? (H - s) / 2 : 0, sw = sq ? s : W, sh = sq ? s : H, rw = sq ? 288 : 384; let frame; try { frame = await createImageBitmap(video, sx, sy, sw, sh, { resizeWidth: rw, resizeHeight: Math.round(rw * sh / sw), resizeQuality: 'low' }); } catch (e) { frame = await createImageBitmap(video, sx, sy, sw, sh); }
+      return new Promise((r, no) => { const to = setTimeout(() => no(new Error('stuck')), 4000); cb = v => { clearTimeout(to); if (v?.L) { st.miss = 0; if (sq) v.L = v.L.map(p => ({ ...p, x: (sx + p.x * sw) / W, y: (sy + p.y * sh) / H })); } else if (++st.miss % 4 === 0) st.crop = !st.crop; r(v); }; w.postMessage({ frame, ts }, [frame]); }); },
     close: () => w.terminate(),
   };
 }
 async function localDetector(cpu = false) {
   const { FilesetResolver, HandLandmarker } = await import('./vendor/mediapipe/vision_bundle.mjs');
   const files = await FilesetResolver.forVisionTasks(new URL('./vendor/mediapipe/wasm', import.meta.url).href);
-  const opts = d => ({ baseOptions: { modelAssetPath: new URL('./vendor/mediapipe/hand_landmarker.task', import.meta.url).href, delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  const opts = d => ({ baseOptions: { modelAssetPath: new URL('./vendor/mediapipe/hand_landmarker.task', import.meta.url).href, delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.35, minHandPresenceConfidence: 0.35, minTrackingConfidence: 0.35 });
   let lm, dg = 'GPU'; try { if (cpu) throw 0; lm = await HandLandmarker.createFromOptions(files, opts('GPU')); } catch (e) { dg = 'CPU'; lm = await HandLandmarker.createFromOptions(files, opts('CPU')); }
   const st = { inf: 0 };
   return {
@@ -67,7 +69,7 @@ export async function startHands({ facing = 'environment', video = null } = {}) 
     video, mirror, kind: det.kind, present: false, x: 0, y: 0, px: 0, py: 0, size: 0, open: 0, pinch: false, fist: false, vx: 0, vy: 0, lost: 0,
     inf: 0, pts: Array.from({ length: 21 }, () => [0, 0, 0]), palmSign: 1, rate: 0, lag: 0,
     onPinch: null, onGrab: null, onPush: null,
-    fingers: 0, _fh: [], _busy: false, _vt: -1, _last: 0, _hist: [], _n: 0, _t0: performance.now(),
+    fingers: 0, grip: false, _gh: [], _fh: [], _busy: false, _vt: -1, _last: 0, _hist: [], _n: 0, _t0: performance.now(),
     // לקרוא מכל פריים של הרינדור: שולח פריים חדש לזיהוי כשהקודם גמר, ומחשב מיקום חזוי
     tick(now) {
       const k = Math.min(0.09, (now - this._last + this.lag * 0.6) / 1000); // מפצים על ההשהיה הנמדדת
@@ -81,7 +83,7 @@ export async function startHands({ facing = 'environment', video = null } = {}) 
     },
     _take(r, ts) {
       const now = performance.now(); this.lag += (now - ts - this.lag) * 0.2; this.inf = det.st.inf; this._n++; this.rate = this._n / ((now - this._t0) / 1000);
-      if (!r) { if (this.present && ++this.lost > 4) { this.present = false; this.pinch = this.fist = false; this.fingers = 0; this._fh = []; this.vx = this.vy = 0; [fx, fy, fs, fu, fv, ...fp, ...fl].forEach(f => f.reset()); } return; }
+      if (!r) { if (this.present && now - this._last > 420) { this.present = false; this.pinch = this.fist = false; this.fingers = 0; this._fh = []; this.grip = false; this._gh = []; this.vx = this.vy = 0; [fx, fy, fs, fu, fv, ...fp, ...fl].forEach(f => f.reset()); } return; }
       const { L, WL } = r; this.lost = 0;
       // צורת היד בתלת־ממד (מטרים, סביב מרכז היד), במערכת של המצלמה ב־three: x ימינה, y למעלה, z אל המצלמה
       const sx = mirror ? -1 : 1;
@@ -95,6 +97,7 @@ export async function startHands({ facing = 'environment', video = null } = {}) 
       this.L = L.map((p, i) => ({ x: fl[i * 2].f(p.x, ts), y: fl[i * 2 + 1].f(p.y, ts) }));
       this.cu = fu.f(cx, ts); this.cv = fv.f(cy, ts); this.vu = fu.dx; this.vv = fv.dx;
       const up = (t, p, m) => d3(WL[t], WL[0]) > d3(WL[p], WL[0]) * m; this.point = up(8, 6, 1.1) && [[12, 10], [16, 14], [20, 18]].filter(([t, p]) => up(t, p, 1.05)).length <= 1; // אצבע מורה
+      this._gh.push(pinch || fist ? 1 : 0); if (this._gh.length > 5) this._gh.shift(); { const c = this._gh.reduce((a, b) => a + b, 0); this.grip = this.grip ? c >= 2 : c >= 3; } // יד סגורה או צובטת, יציב
       // כמה אצבעות זקופות (0 עד 5), יציב: רוב מתוך הזיהויים האחרונים. אגודל: ישר, ורחוק מכף היד
       const seg = (a, b) => [WL[b].x - WL[a].x, WL[b].y - WL[a].y, WL[b].z - WL[a].z], s1 = seg(2, 3), s2 = seg(3, 4), cos = (s1[0] * s2[0] + s1[1] * s2[1] + s1[2] * s2[2]) / ((Math.hypot(...s1) * Math.hypot(...s2)) || 1);
       const thumb = cos > 0.75 && d3(WL[4], WL[17]) > d3(WL[3], WL[17]) * 1.06 && d3(WL[4], WL[5]) > palm * 0.5; this._fh.push(ext + (thumb ? 1 : 0)); if (this._fh.length > 9) this._fh.shift();

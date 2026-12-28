@@ -16,6 +16,7 @@ const LOOK = {
   yosef: { h: 0.9, skin: 0xc99272, shirt: 0xa8996f, pants: 0x4f4840, apron: 0x6a4a30, hair: 0xd8d2c8, bald: true, cap: 0x3f4a56, mustache: true, stoop: 0.12, shoes: 0x2e2620 },
   nadav: { h: 0.97, skin: 0xc88f6a, shirt: 0xeeeae2, pants: 0x34405a, apron: 0x2a2a2a, hair: 0x241a14, curly: true, towel: true, shoes: 0x1f1f1f, stubble: true },
   dana: { h: 0.9, skin: 0xe8b996, shirt: 0x3f7472, pants: 0x2a3548, hair: 0x5a3520, pony: true, shoes: 0xd8d2c8 },
+  meir: { h: 0.93, skin: 0xc28a66, shirt: 0x5c6470, pants: 0x3c3a38, apron: 0x8d8a84, hair: 0x6f6a64, cap: 0x2f3338, stubble: true, shoes: 0x2a2622 },
   // אבא (אבנר): מופיע רק בזיכרונות
   avner: { h: 0.95, skin: 0xcf9670, shirt: 0x6f8ca2, pants: 0x4f4334, apron: 0x7a5a3c, hair: 0x4f4034, mustache: true, shoes: 0x3a2e24 },
   momYoung: { h: 0.88, skin: SKIN, shirt: 0xc4796a, pants: 0xa86a5c, skirt: 0xa86a5c, hair: 0x3f2a1e, bun: true, shoes: 0x3a302a },

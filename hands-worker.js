@@ -5,7 +5,7 @@ let lm = null, delegate = '';
 const base = new URL('./vendor/mediapipe/', import.meta.url).href;
 // ב־module worker אין importScripts, ולכן טוענים את ה־loader של ה־wasm בעצמנו, כסקריפט גלובלי
 async function loader() { if (self.ModuleFactory) return; const src = await (await fetch(base + 'wasm/vision_wasm_internal.js')).text(); (0, eval)(src); }
-const opts = d => ({ baseOptions: { modelAssetPath: base + 'hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+const opts = d => ({ baseOptions: { modelAssetPath: base + 'hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.35, minHandPresenceConfidence: 0.35, minTrackingConfidence: 0.35 });
 
 onmessage = async ({ data: m }) => {
   if (m.init) {

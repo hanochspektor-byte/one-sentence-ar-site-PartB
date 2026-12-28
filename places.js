@@ -87,7 +87,7 @@ export function buildCemetery() {
   const slab = box(1.0, 0.4, 2.0, W(0xe9e5dc), [0, 0.2, -6.2], 1.02); g.add(slab);
   const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const top = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 1.96), new THREE.MeshLambertMaterial({ map: tex })); top.rotation.x = -Math.PI / 2; top.position.set(0, 0.405, -6.2); g.add(top);
-  const engrave = (line, progress = 1, ink = null) => {
+  const engrave = (line, progress = 1, at = 400) => {
     const x = c.getContext('2d'); x.fillStyle = '#e9e5dc'; x.fillRect(0, 0, 512, 1024);
     for (let i = 0; i < 800; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; x.fillRect(Math.random() * 512, Math.random() * 1024, 3, 3); }
     x.fillStyle = '#4a4740'; x.direction = 'rtl'; x.textAlign = 'center';
@@ -95,17 +95,16 @@ export function buildCemetery() {
     x.font = '400 34px "Frank Ruhl Libre", serif'; x.fillText('איש יקר', 256, 250);
     // הסירה החרוטה: צלע לכל משפט של אבא שנמצא
     if (engrave.ribs != null) { x.save(); x.strokeStyle = '#4a4740'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(166, 62); x.quadraticCurveTo(186, 118, 236, 118); x.lineTo(286, 118); x.quadraticCurveTo(332, 116, 348, 56); x.quadraticCurveTo(256, 80, 166, 62); x.stroke(); x.lineWidth = 4; for (let i = 0; i < engrave.ribs; i++) { x.beginPath(); x.moveTo(198 + i * 17, 74); x.quadraticCurveTo(194 + i * 17, 94, 198 + i * 17, 112 - Math.abs(i - 3.5) * 3); x.stroke(); } x.restore(); }
-    if (ink) { // כתב היד של השחקן, נחרת מימין לשמאל
-      const k = Math.min(440 / ink.width, 300 / ink.height), w = ink.width * k, h = ink.height * k, x0 = 256 - w / 2, y0 = 330, sw = ink.width * progress;
-      x.save(); x.globalAlpha = 0.5; x.filter = 'brightness(4)'; x.drawImage(ink, ink.width - sw, 0, sw, ink.height, x0 + w - sw * k + 2, y0 + 2, sw * k, h); x.restore();
-      x.drawImage(ink, ink.width - sw, 0, sw, ink.height, x0 + w - sw * k, y0, sw * k, h);
-    } else if (line) { x.font = '600 50px "Frank Ruhl Libre", serif'; x.fillStyle = '#2f2c27'; const words = line.split(' '), out = []; let l = ''; for (const w of words) { const t = l ? l + ' ' + w : w; if (x.measureText(t).width > 440 && l) { out.push(l); l = w; } else l = t; } out.push(l); const shown = Math.ceil(out.length * progress); out.slice(0, shown).forEach((s, i) => x.fillText(s, 256, 380 + i * 70)); }
+    const wrap = (t, w) => { const out = []; let l = ''; for (const p of t.split(' ')) { const q = l ? l + ' ' + p : p; if (x.measureText(q).width > w && l) { out.push(l); l = p; } else l = q; } out.push(l); return out; };
+    engrave.rows.forEach((r, i) => { if (r.a <= 0) return; x.globalAlpha = r.a; x.fillStyle = '#3a3a40'; let f = 70, o; do { x.font = `700 ${f}px 'Amatic SC', Heebo`; o = wrap(r.t, 470); f -= 4; } while (o.length > 2 && f > 40); o.forEach((s, k) => x.fillText(s, 256, engrave.rowY(i) + (k - (o.length - 1) / 2) * 58 + 18)); x.globalAlpha = 1; });
+    if (line) { x.font = '600 64px "Frank Ruhl Libre", serif'; x.fillStyle = '#2f2c27'; const out = wrap(line, 470), all = line.length * progress; let n = 0; out.forEach((s, i) => { const k = Math.max(0, Math.min(1, (all - n) / s.length)); n += s.length; if (k <= 0) return; const w = x.measureText(s).width, y = at + (i - (out.length - 1) / 2) * 76 + 18; x.save(); x.beginPath(); x.rect(256 + w / 2 - w * k, y - 60, w * k + 4, 80); x.clip(); x.globalAlpha = 0.6; x.fillStyle = '#fff'; x.fillText(s, 258, y + 2); x.globalAlpha = 1; x.fillStyle = '#2f2c27'; x.fillText(s, 256, y); x.restore(); }); } // נחרת מימין לשמאל
     tex.needsUpdate = true;
   };
+  engrave.rows = []; engrave.rowY = i => 350 + i * 158; engrave.rowZ = i => -7.18 + engrave.rowY(i) / 1024 * 1.96; // שורות בעיפרון שמחכות לבחירה
   engrave('');
   // זרים ואבנים קטנות על המצבה
   for (let i = 0; i < 5; i++) g.add(box(0.06, 0.05, 0.06, W(0x9a958a), [-0.36 + i * 0.18, 0.42, -5.27]));
-  return { g, engrave, stoneAt: new THREE.Vector3(0, 0, -6.2), spot: new THREE.Vector3(0, 1.74, -4.4) };
+  return { g, engrave, stoneAt: new THREE.Vector3(0, 0, -6.2), spot: new THREE.Vector3(0, 1.7, -4.9) };
 }
 
 // ---------- משאית עם מנוף ----------

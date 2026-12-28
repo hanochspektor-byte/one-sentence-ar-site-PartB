@@ -31,7 +31,9 @@ export function buildChest() {
   const inside = new THREE.Group(); inside.visible = false; g.add(inside);
   const can = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 20), toon(0xc9ccd0, { metalness: 0.4, roughness: 0.5 })); can.position.set(-0.24, 0.5, 0.02); const paint = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.01, 20), toon(0x2f6fb4, { roughness: 0.3 })); paint.position.set(-0.24, 0.601, 0.02);
   inside.add(can, paint, box(0.05, 0.03, 0.2, toon(0xb98a55), [-0.02, 0.54, 0.02]), box(0.06, 0.035, 0.08, toon(0x2f6fb4), [-0.02, 0.54, 0.15])); const gl = glow('rgba(255,214,130,', 1.3); gl.position.set(0, 0.7, 0); inside.add(gl);
-  const C = { g, dials, open: false, at: new THREE.Vector3(),
+  // הפנס של אבא, עומד בתוך הארגז. y = הכיוון שאליו הוא מאיר
+  const torch = new THREE.Group(), cyl = (a, b, h, m, y) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 20), m); o.position.y = y; torch.add(o); }; cyl(0.024, 0.024, 0.15, toon(0x2f6fb4), -0.03); cyl(0.04, 0.026, 0.05, toon(0xc9ccd0, { metalness: 0.4, roughness: 0.5 }), 0.07); cyl(0.036, 0.036, 0.006, new THREE.MeshBasicMaterial({ color: 0xfff0c0 }), 0.097); cyl(0.026, 0.026, 0.014, toon(0x2a2622), -0.11); torch.position.set(0.22, 0.58, 0.04); torch.rotation.z = -0.25; inside.add(torch);
+  const C = { g, dials, torch, open: false, at: new THREE.Vector3(),
     kept: [false, false, false], set(i, n) { digits[i] = n; dials[i].drum.rotation.y += 0.7; dials[i].draw(); }, right: () => digits.every((d, k) => d === CODE[k][1]),
     focus(i, n, k, t) { dials.forEach((d, j) => { d.draw(j === i ? n : 0, j === i ? k : 0, j === i, C.kept[j]); d.drum.scale.setScalar(j === i ? 1.06 + 0.05 * Math.sin(t * 4) : 1); }); },
     clear(keep) { digits.forEach((d, i) => { if (keep && d === CODE[i][1]) C.kept[i] = true; else if (!C.kept[i]) digits[i] = 0; dials[i].draw(); }); }, // אחרי שני ניסיונות, מה שנכון נשאר

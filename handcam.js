@@ -51,7 +51,7 @@ export function makeRealHand() {
   }
   function sample(video, L) { // צבע העור של השחקן, באור שבו הוא נמצא עכשיו
     sx.drawImage(video, 0, 0, 64, 64); const d = sx.getImageData(0, 0, 64, 64).data, pts = [[0, 9], [5, 17], [9, 9], [13, 0], [5, 0], [17, 0], [9, 13]]; const out = [];
-    for (const [a, b] of pts) { const px = Math.max(0, Math.min(63, (L[a].x + L[b].x) * 32 | 0)), py = Math.max(0, Math.min(63, (L[a].y + L[b].y) * 32 | 0)), i = (py * 64 + px) * 4, r = d[i] / 255, g = d[i + 1] / 255, bl = d[i + 2] / 255; out.push([0.299 * r + 0.587 * g + 0.114 * bl, -0.169 * r - 0.331 * g + 0.5 * bl + 0.5, 0.5 * r - 0.419 * g - 0.081 * bl + 0.5]); }
+    for (const [a, b] of pts) { const px = Math.max(0, Math.min(63, (L[a].x + L[b].x) * 32 | 0)), py = Math.max(0, Math.min(63, (L[a].y + L[b].y) * 32 | 0)), i = (py * 64 + px) * 4, q = 255 * (video.gain || 1), r = d[i] / q, g = d[i + 1] / q, bl = d[i + 2] / q; out.push([0.299 * r + 0.587 * g + 0.114 * bl, -0.169 * r - 0.331 * g + 0.5 * bl + 0.5, 0.5 * r - 0.419 * g - 0.081 * bl + 0.5]); }
     const med = k => out.map(o => o[k]).sort((a, b) => a - b)[3]; return new THREE.Vector3(med(0), med(1), med(2));
   }
   function update(H, aspect, now, dt, pull) {

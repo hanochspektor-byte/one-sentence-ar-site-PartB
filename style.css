@@ -95,9 +95,6 @@ body.memory #c{filter:sepia(.55) saturate(.8) contrast(1.04) brightness(1.04)}
 body.memory #grain{opacity:.18}
 @keyframes grain{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-1%,-2%)}}
 /* דף כתיבה */
-#pad{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(10,12,18,.6);padding:16px}
-#pad p{margin:0;font-family:var(--serif);font-size:20px}
-#pad-c{width:min(92vw,720px);height:min(40vh,300px);border-radius:6px;background:#f4efe2;box-shadow:0 8px 30px rgba(0,0,0,.4);touch-action:none}
 .small-btn{font-size:26px;margin:0 10px}
 #outro-ink{max-width:min(80vw,520px);max-height:22vh;filter:invert(1) brightness(1.6);margin-bottom:6px}
 .hands-opt{font-size:15px;margin:0 0 10px;pointer-events:auto;display:flex;gap:8px;align-items:center;cursor:pointer}

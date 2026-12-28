@@ -31,13 +31,14 @@ export async function startXR(renderer, { zoom = 0.6, onFrame, onEnd }) {
   const cam = document.createElement('canvas'), cx = cam.getContext('2d', { willReadFrequently: true }); cam.width = 320; cam.height = 240; Object.assign(cam, { videoWidth: 640, videoHeight: 480, readyState: 0, currentTime: 0, big: false, tex: new THREE.ExternalTexture(null) });
   cam.tex.colorSpace = THREE.NoColorSpace; cam.tex.minFilter = cam.tex.magFilter = THREE.LinearFilter; cam.tex.generateMipmaps = false;
   const small = new THREE.WebGLRenderTarget(320, 240, { depthBuffer: false }), qs = new THREE.Scene(), qc = new THREE.Camera();
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: cam.tex } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 v;void main(){v=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);}' })); quad.frustumCulled = false; qs.add(quad);
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: cam.tex }, g: { value: 1 } }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 v;void main(){v=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;varying vec2 v;uniform float g;void main(){gl_FragColor=vec4(min(texture2D(t,v).rgb*g,1.),1.);}' })); quad.frustumCulled = false; qs.add(quad);
   let busy = false, last = 0, buf = null;
   function grab(now) { // קריאה אסינכרונית: לא עוצרת את הציור
     if (busy || now - last < 38) return; last = now; busy = true;
-    const w = cam.big ? Math.min(1280, cam.videoWidth) : 320, h = Math.max(1, Math.round(w * cam.videoHeight / cam.videoWidth)); if (small.width !== w || small.height !== h) { small.setSize(w, h); buf = null; } buf ??= new Uint8Array(w * h * 4);
+    const w = cam.big ? Math.min(1280, cam.videoWidth) : 448, h = Math.max(1, Math.round(w * cam.videoHeight / cam.videoWidth)); if (small.width !== w || small.height !== h) { small.setSize(w, h); buf = null; } buf ??= new Uint8Array(w * h * 4);
     renderer.setRenderTarget(small); renderer.render(qs, qc); renderer.setRenderTarget(null); const b = buf;
-    renderer.readRenderTargetPixelsAsync(small, 0, 0, w, h, b).then(() => { if (cam.width !== w || cam.height !== h) { cam.width = w; cam.height = h; } cx.putImageData(new ImageData(new Uint8ClampedArray(b.buffer.slice(0)), w, h), 0, 0); cam.currentTime++; cam.readyState = 4; }).catch(() => { }).finally(() => { busy = false; });
+    renderer.readRenderTargetPixelsAsync(small, 0, 0, w, h, b).then(() => { if (cam.width !== w || cam.height !== h) { cam.width = w; cam.height = h; } { let m = 0, c = 0; for (let i = 0; i < b.length; i += 1604) { m += b[i] * 0.3 + b[i + 1] * 0.59 + b[i + 2] * 0.11; c++; } const G = quad.material.uniforms.g; m = m / c / 255 / G.value; G.value += (Math.max(1, Math.min(2.6, 0.42 / Math.max(m, 0.05))) - G.value) * 0.15; cam.gain = G.value; } // חדר חשוך: מבהירים לזיהוי
+      cx.putImageData(new ImageData(new Uint8ClampedArray(b.buffer.slice(0)), w, h), 0, 0); cam.currentTime++; cam.readyState = 4; }).catch(() => { }).finally(() => { busy = false; });
   }
 
   let live = true;
