@@ -3,6 +3,7 @@
 // והטלפון שביד של אורי רוטט ועולה מול העיניים כשמישהו מתקשר, כשכותבים פתק או כשצריך לבחור.
 // מסתכלים סביב בסיבוב הטלפון (גירוסקופ) או בגרירה. מקישים על מה שמסומן בטבעת אור.
 import * as THREE from 'three';
+import { loadAssets, dressNature, dressStreet, dressHome, dressTable } from './assets.js';
 import { makePerson, animatePerson, bubble } from './people.js';
 import { buildWorld, glow, box, canvasTex } from './world.js';
 import { makePhone } from './phone.js';
@@ -1287,11 +1288,14 @@ logAt('מסך הפתיחה', 1);
 const mark = ok => { try { if (started && live) localStorage.setItem(LOG, JSON.stringify({ ok, at: `${place} · ${timeKey} · ${$('cap').textContent} · ${Math.round(performance.now() / 1000)} שנ׳ · ${renderer.info.memory.textures} טקסטורות · ${PR.toFixed(2)}` })); } catch (e) { } };
 setInterval(() => mark(0), 2000); addEventListener('pagehide', () => mark(1));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); mark(0); $('fade').classList.add('on'); $('cap').textContent = 'הגרפיקה נעצרה. טוענים מחדש…'; setTimeout(() => location.reload(), 2500); });
+const assetsReady = loadAssets([...(crashed ? [] : ['nature']), 'home', 'table', 'street']).then(() => { if (started) return; const o = { yard: W.yard, beach: beach.g, cem: cem.g, living: living.g, shop: shop.g, boatClear: (x, z) => !(Math.abs(x) < 2.6 && Math.abs(z + 4.2) < 1.4) && !(Math.abs(x) < 0.6 && z > -4) && !(x < -1.6 && x > -4 && Math.abs(z + 5.2) < 1) }; if (!crashed) dressNature(o, LITE); dressStreet(o); dressHome(o); dressTable(o); }).catch(e => console.warn('assets', e.message));
 $('start').onclick = async () => {
   await Promise.all(["500 40px Heebo", "700 40px 'Amatic SC'", "500 40px 'Frank Ruhl Libre'"].map(f => document.fonts.load(f, 'אבג')));
   initAudio(); if (mobile) document.documentElement.requestFullscreen?.().catch(() => { }); navigator.wakeLock?.request('screen').catch(() => { });
   // מדורג: קודם מסך שחור, אחר כך הגרפיקה, ורק כשהיא יציבה המצלמה וזיהוי היד
   $('start').disabled = true; $('start').textContent = 'רגע…'; logAt('בונה גרפיקה'); await sleep(120);
+  // הנכסים המוכנים. אם הרשת איטית, המשחק מתחיל עם העולם הפשוט ולא מחכה
+  logAt('טוען נכסים'); await Promise.race([assetsReady, sleep(12000)]);
   await renderer.compileAsync(scene, camera).catch(() => { }); logAt('ציור ראשון');
   wantHands = !!navigator.mediaDevices?.getUserMedia && !/nohands/.test(location.search);
   if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { try { await DeviceOrientationEvent.requestPermission(); } catch (e) { } }
@@ -1388,4 +1392,4 @@ function updateEdges() {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); PR = Math.min(PR, maxPR()); renderer.setPixelRatio(PR); renderer.setSize(innerWidth, innerHeight); });
 
 // לבדיקות בלבד: next = לדלג על בועה, act = לבצע את הפעולה שמחכים לה, choose(id) = לבחור
-window.__dbg = { openNotes: () => NOTES.filter(noteOpen).map(n => { const q = screenOf(n.tg); return { id: n.id, p: n.s.getWorldPosition(new THREE.Vector3()).toArray(), s: q && [q.x, q.y] }; }), aimAt: a => aim(new THREE.Vector3(...a)),  phoneAt: (x, y) => { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x, y), camera); return phone.hit(r); }, get wantPhone() { return !!phoneTap; },  get hands() { return hands; }, set hands(h) { hands = h; }, ghost, get hold() { return contact; }, camera, held, hov, renderer, get still() { return still; }, S, look, next: () => waitTap?.(), act: () => pend?.tap?.(), choose: id => pend?.choose?.(id), get pend() { return pend; }, phone, get rig() { return rig.position; }, cast };
+window.__dbg = { view: (t, pl, a, b) => { document.body.classList.remove('dream'); $('fade').classList.remove('on'); setTime(t); setPlace(pl); rig.position.set(...a); aim(new THREE.Vector3(...b), Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2]))); }, openNotes: () => NOTES.filter(noteOpen).map(n => { const q = screenOf(n.tg); return { id: n.id, p: n.s.getWorldPosition(new THREE.Vector3()).toArray(), s: q && [q.x, q.y] }; }), aimAt: a => aim(new THREE.Vector3(...a)),  phoneAt: (x, y) => { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x, y), camera); return phone.hit(r); }, get wantPhone() { return !!phoneTap; },  get hands() { return hands; }, set hands(h) { hands = h; }, ghost, get hold() { return contact; }, camera, held, hov, renderer, get still() { return still; }, S, look, next: () => waitTap?.(), act: () => pend?.tap?.(), choose: id => pend?.choose?.(id), get pend() { return pend; }, phone, get rig() { return rig.position; }, cast };

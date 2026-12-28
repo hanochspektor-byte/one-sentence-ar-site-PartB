@@ -49,11 +49,15 @@ export function buildBeach() {
   const wet = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 60), new THREE.MeshLambertMaterial({ color: 0xb89a70 })); wet.rotation.x = -Math.PI / 2; wet.position.set(5.2, 0.045, 0); g.add(wet);
   // המסעדה: דק עץ, שולחנות, שרשרת נורות
   const deck = W(0xa8835e); g.add(box(8, 0.2, 6, deck, [14, 0.1, -2], 1.01));
-  const table = (x, z) => { g.add(box(0.9, 0.05, 0.9, W(0xf2efe8), [x, 0.95, z], 1.04)); g.add(box(0.06, 0.75, 0.06, W(0x444444), [x, 0.57, z])); };
+  const table = (x, z) => [box(0.9, 0.05, 0.9, W(0xf2efe8), [x, 0.95, z], 1.04), box(0.06, 0.75, 0.06, W(0x444444), [x, 0.57, z])].forEach(m => { m.userData.old = 'table'; g.add(m); });
   table(12.5, -1); table(14.5, -3.2); table(16.5, -1.2);
   for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe2a0 })); b.position.set(10.5 + i * 0.85, 2.6 - Math.sin(i / 8 * Math.PI) * 0.35, 0.8); g.add(b); const gl = glow('rgba(255,210,140,', 0.5); gl.position.copy(b.position); g.add(gl); }
   [[10.3, 0.8], [17.7, 0.8]].forEach(([x, z]) => g.add(box(0.1, 2.7, 0.1, W(0x5b4636), [x, 1.35, z])));
   g.add(box(8, 3, 0.3, W(0xe6dccb), [14, 1.7, -5]));
+  // חזית: דלת, 2 חלונות מוארים וסוכך פסים
+  [12, 16].forEach(x => { g.add(box(1.5, 1.05, 0.06, new THREE.MeshBasicMaterial({ color: 0xffcf8a }), [x, 1.45, -4.84])); g.add(box(1.7, 0.08, 0.16, W(0x7b5b3f), [x, 0.9, -4.8]), box(1.7, 0.08, 0.12, W(0x7b5b3f), [x, 2.0, -4.82]), box(0.07, 1.1, 0.1, W(0x7b5b3f), [x, 1.45, -4.82])); });
+  g.add(box(1.05, 2.0, 0.08, W(0x2f6f86), [14, 1.2, -4.83]), box(0.6, 0.7, 0.03, new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), [14, 1.6, -4.78]));
+  for (let i = 0; i < 16; i++) { const s = box(0.5, 0.05, 1.1, W(i % 2 ? 0xf6efe2 : 0x2f7f98), [10.25 + i * 0.5, 2.32, -4.35]); s.rotation.x = 0.32; g.add(s); }
   const signT = canvasTex(512, 128, (x) => { x.fillStyle = '#1f4f6e'; x.fillRect(0, 0, 512, 128); x.fillStyle = '#ffe9c2'; x.font = "700 70px 'Amatic SC', Heebo"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText('המסעדה של נדב', 256, 66); });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), toon(0xffffff, { map: signT })); sign.position.set(14, 2.8, -4.84); g.add(sign);
   const lt = new THREE.PointLight(0xffc98a, 5, 9, 1.4); lt.position.set(14, 2.4, -1); g.add(lt);
@@ -64,7 +68,7 @@ export function buildBeach() {
   // מעמד עץ ריק מול הים (לשם תגיע הסירה אם תימכר)
   const stand = new THREE.Group(); stand.add(box(2.6, 0.5, 0.9, W(0x7b5b3f), [0, 0.25, 0], 1.02)); stand.position.set(10, 0, 4.5); g.add(stand);
   // סלעים ודקלים
-  for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3 + Math.random() * 0.4, 0), W(0x8f8a80)); r.position.set(4 + Math.random() * 3, 0.1, -12 + Math.random() * 24); g.add(r); }
+  for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3 + Math.random() * 0.4, 0), W(0x8f8a80)); r.position.set(4 + Math.random() * 3, 0.1, -12 + Math.random() * 24); r.userData.old = 'rock'; g.add(r); }
   return { g, sea, napkin, stand,
     table: new THREE.Vector3(13.0, 1.38, 0.2), nadavAt: new THREE.Vector3(12.6, 0.2, -2.1),
     shore: new THREE.Vector3(7.2, 1.74, 1.5), water: new THREE.Vector3(3.2, 0, 1.5) };
@@ -120,7 +124,7 @@ export function buildTruck() {
 export function buildLiving() {
   const g = new THREE.Group(); g.visible = false;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshLambertMaterial({ color: 0xcdb89a })); floor.rotation.x = -Math.PI / 2; g.add(floor);
-  const rug = new THREE.Mesh(new THREE.CircleGeometry(1.4, 28), new THREE.MeshLambertMaterial({ color: 0xa8584a })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.01, -0.6); rug.scale.set(1.3, 1, 1); g.add(rug);
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(1.4, 28), new THREE.MeshLambertMaterial({ color: 0xa8584a })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.01, -0.6); rug.scale.set(1.3, 1, 1); rug.userData.old = 'lamp'; g.add(rug);
   const wallM = W(0xe9d6b8);
   g.add(box(6, 2.8, 0.15, wallM, [0, 1.4, -3]), box(0.15, 2.8, 6, wallM, [-3, 1.4, 0]), box(0.15, 2.8, 6, wallM, [3, 1.4, 0]), box(6, 2.8, 0.15, wallM, [0, 1.4, 3]));
   g.add(box(6, 0.1, 6, W(0xf4ead8), [0, 2.8, 0]));
@@ -132,12 +136,12 @@ export function buildLiving() {
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.58), new THREE.MeshBasicMaterial({ color: 0x9fc4e8 })); scr.position.set(0, 0.9, -2.34); g.add(scr);
   const tvl = new THREE.PointLight(0x9fc4e8, 3, 6, 1.5); tvl.position.set(0, 1, -1.8); g.add(tvl);
   const lampL = new THREE.PointLight(0xffc27a, 2.5, 6, 1.5); lampL.position.set(-2.2, 1.6, 1.2); g.add(lampL);
-  g.add(box(0.06, 1.5, 0.06, W(0x3a3633), [-2.2, 0.75, 1.2]));
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.3, 16, 1, true), W(0xf2d9a6)); shade.position.set(-2.2, 1.6, 1.2); g.add(shade);
+  const pole = box(0.06, 1.5, 0.06, W(0x3a3633), [-2.2, 0.75, 1.2]); pole.userData.old = 'lamp'; g.add(pole);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.3, 16, 1, true), W(0xf2d9a6)); shade.position.set(-2.2, 1.6, 1.2); shade.userData.old = 'lamp'; g.add(shade);
   // קערת פופקורן על השולחן
   g.add(box(0.9, 0.06, 0.5, W(0x8a6440), [0.3, 0.42, 0.6], 1.03));
-  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), W(0xc0643f)); bowl.position.set(0.3, 0.6, 0.6); bowl.rotation.x = Math.PI; g.add(bowl);
-  for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), W(0xfff3d6)); p.userData.corn = 1; p.position.set(0.3 + (Math.random() - 0.5) * 0.18, 0.52 + Math.random() * 0.04, 0.6 + (Math.random() - 0.5) * 0.18); g.add(p); }
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), W(0xc0643f)); bowl.position.set(0.3, 0.6, 0.6); bowl.material.side = THREE.DoubleSide; g.add(bowl);
+  for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), W(0xfff3d6)); p.userData.corn = 1; p.position.set(0.3 + (Math.random() - 0.5) * 0.18, 0.58 + Math.random() * 0.04, 0.6 + (Math.random() - 0.5) * 0.18); g.add(p); }
   // תמונה של הסירה על הקיר: עדיין שלד
   const frT = canvasTex(256, 192, (x) => { x.fillStyle = '#f3e9d4'; x.fillRect(0, 0, 256, 192); x.strokeStyle = '#5a4030'; x.lineWidth = 4; for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(40 + i * 30, 70, 40, 0.2, Math.PI - 0.2); x.stroke(); } x.fillStyle = '#5a4030'; x.fillRect(30, 108, 200, 8); });
   const fr = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.45), new THREE.MeshBasicMaterial({ map: frT })); fr.position.set(1.6, 1.6, -2.9); g.add(fr);

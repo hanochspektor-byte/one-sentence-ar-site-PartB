@@ -17,7 +17,7 @@ class OneEuro { // Casiez et al. 2012
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 async function workerDetector(cpu) {
-  const w = new Worker(new URL('./hands-worker.js?v=14', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('./hands-worker.js?v=15', import.meta.url), { type: 'module' });
   let delegate;
   try {
     delegate = await new Promise((ok, no) => { const to = setTimeout(() => no(new Error('timeout')), 60000); w.onmessage = e => { clearTimeout(to); e.data.ready ? ok(e.data.delegate) : no(new Error(e.data.error)); }; w.onerror = e => { clearTimeout(to); no(new Error(e.message || 'worker')); }; w.postMessage({ init: true, cpu }); });
