@@ -239,7 +239,7 @@ const tapOrTime = ms => Promise.race([sleep(ms), new Promise(r => (waitTap = r))
 
 // ---------- קולות ----------
 // כל משפט מוקלט מראש (vo/*.mp3, הרשימה ב־vo/list.json לפי דובר|טקסט). אין הקלטה? הבועה מוצגת לפי זמן קריאה
-let VO = {}; fetch('./vo/list.json?v=20').then(r => r.json()).then(j => { VO = j; }).catch(() => { });
+let VO = {}; fetch('./vo/list.json?v=21').then(r => r.json()).then(j => { VO = j; }).catch(() => { });
 const VOICE = { momYoung: 'mom', danaPast: 'dana' }, WHO = { 'מאיר': 'meir', 'דנה': 'dana', 'אמא': 'mom', 'נדב': 'nadav' }, voBuf = new Map();
 const voRaw = new Map(); // כל ההקלטות יורדות ברקע מיד בהתחלה, כדי שאף משפט לא יישאר בלי קול
 async function voPrefetch() { const all = Object.values(VO).map(v => v[0]); const next = async () => { while (all.length) { const f = all.shift(); if (!voRaw.has(f)) try { voRaw.set(f, await (await fetch(`./vo/${f}.mp3`)).arrayBuffer()); } catch (e) { } } }; await Promise.all([next(), next(), next()]); }
@@ -350,7 +350,7 @@ const ambient = [];
 let phoneTap = null;
 const tapOnce = (obj, radius) => new Promise(r => { const fin = () => { off(); pend = null; r(); }, off = onTapOn(obj, fin, radius); pend = { tap: fin }; });
 // לענות: מחליקים את העיגול הירוק למעלה, כמו בטלפון אמיתי
-const answerCall = async () => { await gesture(phone.at('answer'), { r: 0.24, dir: [0, 1], need: 0.3, ready: () => phone.up > 0.9, hint: ['☝️', 'להחליק את העיגול הירוק למעלה'], live: k => { phone.slide = k; phone.draw(); } }); phone.slide = 0; };
+const answerCall = async () => { await gesture(phone.at('answer'), { r: 0.24, dir: [0, 1], need: 0.3, ready: () => phone.up > 0.9, hint: ['☝️', 'לתפוס את העיגול ולהחליק למעלה'], live: k => { phone.slide = k; phone.draw(); } }); phone.slide = 0; };
 const phoneButton = (id) => new Promise(r => { const fin = () => { phoneTap = null; pend = null; r(); }; phoneTap = b => { if (b !== id) return false; fin(); }; pend = { tap: fin, phone: true }; });
 let pend = null; // הפעולה שהמשחק מחכה לה (גם לבדיקות)
 
