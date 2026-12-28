@@ -2,16 +2,16 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-YphOaN1WkEMeAJu6iW4xEYmnHx2W078OyDnCI1/7E6I='; worker-src 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-km5XP/MwvMEsfFOYghCyH1hjVFct3v0W2LImcuiYjc8='; worker-src 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1c2230">
 <title>משפט אחד, משמעות גדולה · פרוטוטייפ AR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@400;500&family=Heebo:wght@300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <!-- v: להעלות בכל עדכון, כדי שהטלפון לא יערבב קבצים ישנים וחדשים -->
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./people.js": "./people.js?v=13", "./world.js": "./world.js?v=13", "./phone.js": "./phone.js?v=13", "./places.js": "./places.js?v=13", "./story.js": "./story.js?v=13", "./hands.js": "./hands.js?v=13", "./handmesh.js": "./handmesh.js?v=13", "./handcam.js": "./handcam.js?v=13" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./people.js": "./people.js?v=14", "./world.js": "./world.js?v=14", "./phone.js": "./phone.js?v=14", "./places.js": "./places.js?v=14", "./story.js": "./story.js?v=14", "./hands.js": "./hands.js?v=14", "./handmesh.js": "./handmesh.js?v=14", "./handcam.js": "./handcam.js?v=14" } }</script>
 </head>
 <body>
 <div id="overlay">
@@ -35,6 +35,8 @@
   <!-- כוונת: נקודה קטנה במרכז, נדלקת כשמסתכלים על משהו שאפשר לגעת בו -->
   <div id="reticle"></div>
   <!-- רמז: מה עושים עכשיו -->
+  <div id="hud"><div id="hud-boat"></div><span id="hud-goal"></span></div>
+  <div id="mission"><b id="mission-t"></b><p id="mission-x"></p></div>
   <div id="spots"></div>
   <div id="aim"></div>
   <div id="hint"><b id="hint-i"></b><span id="hint-t"></span><i id="hint-bar"></i></div>
@@ -45,6 +47,7 @@
     <img id="outro-ink" alt="" hidden>
     <h2 id="outro-title"></h2>
     <p id="outro-body" class="lead"></p>
+    <p id="outro-stats"></p>
     <button id="again" class="pencil-btn">מההתחלה</button>
   </section>
 </div>
@@ -54,6 +57,6 @@
 <div id="lids"><i></i><i></i></div>
 <div id="fade"><p id="cap"></p><p id="narr"></p></div>
 <canvas id="c"></canvas>
-<script type="module" src="main.js?v=13"></script>
+<script type="module" src="main.js?v=14"></script>
 </body>
 </html>

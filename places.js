@@ -150,7 +150,7 @@ export function buildLiving() {
   g.add(box(0.08, 1.4, 0.07, W(0xf4ead8), [2.88, 1.55, -0.6]), box(0.08, 0.07, 1.3, W(0xf4ead8), [2.88, 1.55, -0.6]), box(0.14, 0.07, 1.4, W(0xf4ead8), [2.86, 0.88, -0.6]));
   const base = [tvl.intensity, tvl.color.getHex()];
   const morning = on => { win.visible = on; scr.material.color.setHex(on ? 0x20242a : 0x9fc4e8); tvl.color.setHex(on ? 0xffb878 : base[1]); tvl.intensity = on ? 5 : base[0]; tvl.position.set(on ? 2.0 : 0, on ? 1.6 : 1, on ? -0.6 : -1.8); bowl.visible = !on; g.children.forEach(o => { if (o.userData.corn) o.visible = !on; }); coat.visible = on; }; // הסלון ביום שאורי מתעורר בו, מול ערב הסרט
-  return { g, door, photo: fr, morning, tv: scr, tvl, bowl, seat: new THREE.Vector3(0.45, 1.05, 1.6), dadAt: new THREE.Vector3(-0.45, 0.2, 1.5), momAt: new THREE.Vector3(-0.95, 0.2, 1.5) };
+  return { g, door, photo: fr, morning, get coatOn() { return coat.visible; }, tv: scr, tvl, bowl, seat: new THREE.Vector3(0.45, 1.05, 1.6), dadAt: new THREE.Vector3(-0.45, 0.2, 1.5), momAt: new THREE.Vector3(-0.95, 0.2, 1.5) };
 }
 
 // שלד הסירה: שדרה וצלעות, כמו שהייתה כשאורי היה בן 12

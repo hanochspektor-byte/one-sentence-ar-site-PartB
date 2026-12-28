@@ -132,3 +132,13 @@ body.memory #grain{opacity:.18}
 #lids i:last-child{top:calc(46% + var(--o)*76%);border-radius:50% 50% 0 0/calc(var(--o)*46%) calc(var(--o)*46%) 0 0}
 /* חלום: קצוות לבנים ורכים */
 body.dream #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(255,246,226,0) 45%,rgba(255,246,226,.62) 100%)}
+
+/* המשחק: סירה שנבנית צלע אחרי צלע, ומה עושים עכשיו */
+#hud{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .6s;background:rgba(24,20,18,.55);border-radius:16px;padding:7px 14px 7px 10px;max-width:calc(100vw - 28px)}
+#hud.on{opacity:1}#hud-boat{display:flex;align-items:center;gap:6px}#hud-boat svg{width:84px;display:block}#hud-boat b{font-size:17px;color:#ffe2ad}
+#hud path{fill:none;stroke:rgba(255,244,214,.25);stroke-width:3;stroke-linecap:round}#hud .hull{stroke:#fff4d6;stroke-width:2.5}#hud .on{stroke:#ffb84d}
+#hud-goal{font-size:clamp(15px,2vw,18px);font-weight:500;color:#fff4e0}
+#hud-boat.pop{animation:popb .9s cubic-bezier(.3,1.7,.5,1)}@keyframes popb{30%{transform:scale(1.45)}}
+#mission{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.94);width:min(86vw,620px);text-align:center;background:rgba(24,20,18,.82);border:2px solid #ffb84d;border-radius:20px;padding:20px 26px;opacity:0;transition:.5s}
+#mission.on{opacity:1;transform:translate(-50%,-50%)}#mission b{font-size:18px;color:#ffb84d}#mission p{font-family:var(--serif);font-size:clamp(21px,3vw,28px);line-height:1.45;margin:.35em 0 0}
+#outro-stats{display:flex;flex-direction:column;gap:4px;margin:0 0 16px;font-size:16px}#outro-stats b{font-size:20px;color:#ffcf86}
