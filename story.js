@@ -14,3 +14,5 @@ export const T={mom:{sail:'לא מוכן שמישהו שהוא אוהב יישא
 export const mirror=S=>{const ks=S.line==='heard'?S.met.slice(0,2):['pencil','boat'];const[a,b]=ks;
  return 'אורי קרא את השורה על האבן, ופתאום לא היה בטוח אם היא מדברת על אבא או עליו. בין הערב לבוקר '+R[a][S[a]]+'. אחר כך '+R[b][S[b]]+'. אדם ש'+T[a][S[a]]+'. אדם ש'+T[b][S[b]]+'.'};
 export const trait=S=>{const t={doing:(S.mom==='sail')+(S.nadav==='wait')+(S.boat==='sea')+(S.pencil==='sea'),caution:(S.nadav==='sold')+(S.yosef==='pocket')+(S.boat==='sold')+(S.dana==='defend'),presence:(S.mom==='stay')+(S.yosef==='sand')+(S.dana==='listen')+(S.boat==='yard')+(S.pencil==='film')};const max=Math.max(t.doing,t.caution,t.presence);const top=Object.keys(t).filter(k=>t[k]===max);const byBoat={sea:'doing',sold:'caution',yard:'presence'}[S.boat];return top.includes(byBoat)?byBoat:top[0]};
+
+export const FAREWELL={ask:'אבא, למה לא הורדת אותה למים?',answer:'חיכיתי שתהיה גדול מספיק לדחוף.',boat:{sea:'שמעתי שדחפת.',sold:'שמעתי שהיא עומדת מול הים. יפה לה שם.',yard:'והיא עוד פה. גם אתה.'},trait:{doing:'לא השארת אף אחד מאחור.',caution:'דאגת לכולם. עכשיו תדאג גם לך.',presence:'נשארת. לא כולם יודעים להישאר.'}};

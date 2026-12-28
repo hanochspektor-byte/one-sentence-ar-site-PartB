@@ -142,3 +142,7 @@ body.dream #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(255,246,
 #mission{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.94);width:min(86vw,620px);text-align:center;background:rgba(24,20,18,.82);border:2px solid #ffb84d;border-radius:20px;padding:20px 26px;opacity:0;transition:.5s}
 #mission.on{opacity:1;transform:translate(-50%,-50%)}#mission b{font-size:18px;color:#ffb84d}#mission p{font-family:var(--serif);font-size:clamp(21px,3vw,28px);line-height:1.45;margin:.35em 0 0}
 #outro-stats{display:flex;flex-direction:column;gap:4px;margin:0 0 16px;font-size:16px}#outro-stats b{font-size:20px;color:#ffcf86}
+
+#outro-journey{list-style:none;margin:8px 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;max-width:760px;font-size:clamp(14px,2vw,17px)}
+#outro-journey i{font-style:normal;margin-inline-end:7px}#outro-journey .sum{flex-basis:100%;font-family:var(--serif);font-size:1.25em;color:#ffcf86;margin-top:4px}
+#outro-stats{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px 18px;font-size:14px;opacity:.9}#outro-stats b{font-size:15px}

@@ -93,6 +93,8 @@ export function buildCemetery() {
     x.fillStyle = '#4a4740'; x.direction = 'rtl'; x.textAlign = 'center';
     x.font = '600 64px "Frank Ruhl Libre", serif'; x.fillText('אבנר', 256, 190);
     x.font = '400 34px "Frank Ruhl Libre", serif'; x.fillText('איש יקר', 256, 250);
+    // הסירה החרוטה: צלע לכל משפט של אבא שנמצא
+    if (engrave.ribs != null) { x.save(); x.strokeStyle = '#4a4740'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(166, 62); x.quadraticCurveTo(186, 118, 236, 118); x.lineTo(286, 118); x.quadraticCurveTo(332, 116, 348, 56); x.quadraticCurveTo(256, 80, 166, 62); x.stroke(); x.lineWidth = 4; for (let i = 0; i < engrave.ribs; i++) { x.beginPath(); x.moveTo(198 + i * 17, 74); x.quadraticCurveTo(194 + i * 17, 94, 198 + i * 17, 112 - Math.abs(i - 3.5) * 3); x.stroke(); } x.restore(); }
     if (ink) { // כתב היד של השחקן, נחרת מימין לשמאל
       const k = Math.min(440 / ink.width, 300 / ink.height), w = ink.width * k, h = ink.height * k, x0 = 256 - w / 2, y0 = 330, sw = ink.width * progress;
       x.save(); x.globalAlpha = 0.5; x.filter = 'brightness(4)'; x.drawImage(ink, ink.width - sw, 0, sw, ink.height, x0 + w - sw * k + 2, y0 + 2, sw * k, h); x.restore();
@@ -102,7 +104,7 @@ export function buildCemetery() {
   };
   engrave('');
   // זרים ואבנים קטנות על המצבה
-  for (let i = 0; i < 5; i++) g.add(box(0.06, 0.05, 0.06, W(0x9a958a), [-0.3 + i * 0.15, 0.43, -5.5]));
+  for (let i = 0; i < 5; i++) g.add(box(0.06, 0.05, 0.06, W(0x9a958a), [-0.36 + i * 0.18, 0.42, -5.27]));
   return { g, engrave, stoneAt: new THREE.Vector3(0, 0, -6.2), spot: new THREE.Vector3(0, 1.74, -4.4) };
 }
 
