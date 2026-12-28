@@ -142,7 +142,6 @@ body.dream #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(255,246,
 
 #outro-journey{list-style:none;margin:8px 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;max-width:760px;font-size:clamp(14px,2vw,17px)}
 #outro-journey i{font-style:normal;margin-inline-end:7px}#outro-journey .sum{flex-basis:100%;font-family:var(--serif);font-size:1.25em;color:#ffcf86;margin-top:4px}
-#outro-stats{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px 18px;font-size:14px;opacity:.9}#outro-stats b{font-size:15px}
 
 /* לבדיקות (?debug) */
 #skip{position:fixed;left:8px;top:34px;z-index:98;display:flex;flex-direction:column;gap:6px;align-items:flex-start;direction:rtl}
@@ -159,3 +158,38 @@ body.dream #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(255,246,
 /* מעקב AR: הציור על השכבה של ה־AR, והדף שקוף מעליה */
 html:has(body.xr),body.xr{background:transparent!important}body.xr #c{visibility:hidden}
 body.xr.memory #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(190,140,70,.14) 30%,rgba(255,236,200,.55) 100%)}
+
+/* ---------- השפה החזותית: עולם שאבא גילף. נייר, עץ, והכחול של אבא מסמן במה נוגעים ---------- */
+:root{--wood:#6b4023;--wood2:#8a5731;--tag:#faf1de;--inkb:#2a170b;--dad:#2f6fb4;--dad2:#4f8fd6;--night:#1d120b;
+  --grain:repeating-linear-gradient(92deg,rgba(0,0,0,.10) 0 1px,transparent 1px 5px,rgba(255,220,170,.05) 5px 7px,transparent 7px 13px),linear-gradient(178deg,#8a5731,#6b4023 70%,#5b3519)}
+#hint{background:var(--tag);color:var(--inkb);border-radius:7px;border:1.5px solid rgba(96,58,28,.45);box-shadow:0 5px 16px rgba(30,14,4,.4);clip-path:polygon(0 7%,1.2% 0,34% 2%,70% 0,99% 3%,100% 10%,99.4% 52%,100% 92%,98.6% 100%,60% 98%,28% 100%,1% 97%,0 88%,.7% 48%)}
+#hint-bar{background:var(--dad)}
+#edges .dot{background:var(--tag)}#edges .dot::after{border-color:var(--dad)}
+#spots i{background:radial-gradient(circle,#2f6fb4 0 9%,#fff2d8 10% 13%,rgba(255,242,216,.14) 14% 60%,transparent 61%),conic-gradient(var(--dad) calc(var(--k)*1turn),rgba(255,242,216,.88) 0);filter:drop-shadow(0 1px 3px rgba(30,14,4,.55))}
+#spots i.on{opacity:.85}
+#aim{background:conic-gradient(var(--dad2) calc(var(--k)*1turn),rgba(255,242,216,.4) 0)}
+#hud{background:var(--grain);border-radius:8px;border:1px solid rgba(30,14,4,.6);box-shadow:0 4px 12px rgba(20,8,2,.45),inset 0 1px 0 rgba(255,225,180,.28)}
+#hud path{stroke:rgba(255,240,210,.28)}#hud .hull{stroke:#ffe9c4}#hud .on{stroke:#7fb4ec}#hud-boat b{color:#ffe9c4}#hud-goal{color:#fff1d8}
+#mission{background:var(--tag);color:var(--inkb);border:none;border-radius:6px;padding:24px 34px 28px;box-shadow:0 0 0 10px #7a4a28,0 0 0 11px #3a200e,0 18px 44px rgba(20,8,2,.6)}
+#mission b{font-size:17px;font-weight:600;color:#7a4a28}#mission p{color:var(--inkb)}
+#skip button{background:rgba(60,34,16,.82);border-color:rgba(255,225,180,.4)}#skip button.on{background:var(--dad)}
+
+#intro{background:linear-gradient(90deg,rgba(29,18,11,0) 30%,rgba(29,18,11,.62) 62%,rgba(29,18,11,.86)),url(assets/title.webp) 30% 50%/cover no-repeat,#1d120b;align-items:flex-start;text-align:right;padding:24px max(6vw,28px)}
+#intro>*{max-width:min(46vw,540px)}
+#intro h1{font-family:var(--hand);font-weight:700;font-size:clamp(46px,8vw,92px);line-height:.92;color:#fff1d8;text-shadow:0 3px 0 #3a200e,0 8px 24px rgba(0,0,0,.5);margin:.05em 0 .22em}
+#intro .kicker,#intro .dim{color:#d9c3a2}#intro .lead{color:#fbeed6;margin-bottom:.7em}#intro .ask{font-family:var(--ui);font-weight:600;font-size:clamp(17px,2.3vw,21px);color:#fff1d8}
+.modes{justify-content:flex-start}.modes button{background:var(--grain);color:#fff1d8;border:none;border-radius:9px;box-shadow:0 5px 0 #3a200e,0 12px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,225,180,.35);width:min(80vw,240px);text-align:right}
+.modes button:first-child{background:repeating-linear-gradient(92deg,rgba(0,0,0,.09) 0 1px,transparent 1px 6px),linear-gradient(178deg,#3f82cb,#2a62a2)}.modes button:first-child{box-shadow:0 5px 0 #17385f,0 12px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+.modes button:active{transform:translateY(4px);box-shadow:0 1px 0 #3a200e}
+@media (max-aspect-ratio:1/1){#intro{background:linear-gradient(180deg,rgba(29,18,11,0) 18%,rgba(29,18,11,.8) 52%,rgba(29,18,11,.95)),url(assets/title.webp) 26% 0/auto 58% no-repeat,#1d120b;justify-content:flex-end;padding-bottom:28px}#intro>*{max-width:100%}}
+@media (max-height:620px){#intro h1{font-size:clamp(38px,11vh,60px)}#intro .lead,#intro .hold{font-size:15px;margin-bottom:.35em}.modes button{padding:10px 16px}}
+
+/* המדף: מה כבר גילית */
+.shelf ul,#outro-stats ul{list-style:none;margin:6px 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:inherit}
+.shelf li,#outro-stats li{background:rgba(250,241,222,.16);color:#d9c3a2;border-radius:4px;padding:6px 12px;font-size:14px;text-align:right}
+.shelf li b,#outro-stats li b{display:block;font-size:12px;opacity:.75;color:inherit;font-weight:500}.shelf li.on,#outro-stats li.on{background:var(--tag);color:var(--inkb);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+#outro-stats{flex-direction:column;align-items:center;gap:2px;font-size:15px}#outro-stats ul{justify-content:center}.q{margin:4px 0 0;font-weight:500}.more{color:#9cc6f2;margin:8px 0 0;font-weight:600}
+.shelf{font-size:14px;color:#d9c3a2;margin-top:12px}.shelf .more{display:none}
+#outro{background:radial-gradient(ellipse at 50% 40%,rgba(40,22,10,.62),rgba(20,10,4,.93))}#outro-title{color:#fff1d8;font-size:clamp(24px,4.4vw,40px)}
+body.palm #outro{background:linear-gradient(180deg,rgba(20,10,4,.2),rgba(20,10,4,.88) 55%);justify-content:flex-end}
+@media (max-height:480px) and (min-aspect-ratio:1/1){#intro>*{max-width:62vw}#intro{padding-block:8px}#intro .hold,#intro .kicker,.shelf{display:none}#intro h1{font-size:46px}.modes{flex-wrap:nowrap}.modes span{font-size:13px}#intro .small{font-size:11px}}

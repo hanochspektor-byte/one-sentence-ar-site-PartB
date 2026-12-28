@@ -46,7 +46,7 @@ export async function startXR(renderer, { zoom = 0.6, onFrame, onEnd }) {
     if (!live) return; session.requestAnimationFrame(tick);
     const vp = frame.getViewerPose(ref), view = vp?.views[0]; let camOn = false;
     if (view) {
-      const p = vp.transform.position, q = vp.transform.orientation; X.pose ??= { p: new THREE.Vector3(), q: new THREE.Quaternion() }; X.pose.p.set(p.x, p.y, p.z); X.pose.q.set(q.x, q.y, q.z, q.w); X.pose.sure = !vp.emulatedPosition; X.seen = now;
+      const p = vp.transform.position, q = vp.transform.orientation; X.pose ??= { p: new THREE.Vector3(), q: new THREE.Quaternion() }; X.pose.p.set(p.x, p.y, p.z); X.pose.q.set(q.x, q.y, q.z, q.w); X.pose.sure = !vp.emulatedPosition; X.seen = now; X.fov = 2 * Math.atan(1 / view.projectionMatrix[5]) * 180 / Math.PI;
       try { view.requestViewportScale?.(X.scale); } catch (e) { }
       const v = layer.getViewport(view); if (v?.width) { rt.viewport.set(v.x, v.y, v.width, v.height); rt.scissor.set(v.x, v.y, v.width, v.height); }
       if (X.hasCam && view.camera) { const t = binding.getCameraImage(view.camera); if (t) { cam.tex.sourceTexture = t; cam.videoWidth = view.camera.width; cam.videoHeight = view.camera.height; X.cam = cam; camOn = true; } }

@@ -2,6 +2,7 @@
 // השחקן יושב על המדרגות מול דלת המטבח (בראשית הצירים) ומסתכל אל הסירה (z שלילי).
 import * as THREE from 'three';
 import { toon, outline } from './people.js';
+import { makeCloud, makeSun, skyBoards } from './craft.js';
 
 const box = (w, h, d, mat, pos, ol = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(...pos); if (ol) outline(m, ol); return m; };
 const canvasTex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
@@ -32,18 +33,14 @@ export function buildWorld(scene) {
     }
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 48, 24), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false }));
-  E.add(sky); W.sky = sky; // u=0 -> +x בטקסטורה; מסובבים כך שהשקיעה במערב
+  skyBoards(sky.material); E.add(sky); W.sky = sky; // u=0 -> +x בטקסטורה; מסובבים כך שהשקיעה במערב
   sky.rotation.y = Math.PI;
-  const sunS = glow('rgba(255,215,150,', 26); sunS.position.set(-80, 4, -6); E.add(sunS); W.sunS = sunS;
-  const sunD = new THREE.Mesh(new THREE.CircleGeometry(3.2, 32), new THREE.MeshBasicMaterial({ color: 0xffe2a8, fog: false })); sunD.position.set(-82, 3, -6); sunD.lookAt(0, 3, -6); E.add(sunD); W.sunD = sunD;
+  const sunS = glow('rgba(255,190,110,', 24); sunS.position.set(-80, 4, -6); E.add(sunS); W.sunS = sunS;
+  const sunD = makeSun(); sunD.position.set(-82, 5, -6); sunD.rotation.y = Math.PI / 2; E.add(sunD); W.sunD = sunD;
   // עננים ורודים
-  for (let i = 0; i < 9; i++) {
-    const t = canvasTex(256, 96, (x) => { for (let k = 0; k < 26; k++) { const u = Math.random(), cx = 30 + u * 196, cy = 58 - Math.sin(u * Math.PI) * 26 * Math.random(), r = 14 + Math.sin(u * Math.PI) * 24 * (0.5 + Math.random() * 0.5), g = x.createRadialGradient(cx, cy - r * 0.3, 0, cx, cy, r); g.addColorStop(0, 'rgba(255,226,208,.55)'); g.addColorStop(0.55, 'rgba(255,196,176,.3)'); g.addColorStop(1, 'rgba(240,160,150,0)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); } });
-    const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0.75, fog: false, depthWrite: false }));
-    const a = Math.PI + (Math.random() - 0.5) * 2.4; c.position.set(Math.cos(a) * 75, 18 + Math.random() * 16, Math.sin(a) * 75); c.scale.set(28, 10, 1); E.add(c); (W.clouds ||= []).push(c);
-  }
+  for (let i = 0; i < 7; i++) { const c = makeCloud(i), a = Math.PI + (i / 6 - 0.5) * 2.5; c.position.set(Math.cos(a) * (62 + i % 3 * 6), 13 + (i * 5 % 4) * 5.5, Math.sin(a) * 62); c.scale.setScalar(1.05 + (i % 3) * 0.25); c.rotation.y = Math.PI / 2 - (a - Math.PI) * 0.9; E.add(c); (W.clouds ||= []).push(c); }
   // הים, 600 מטר מערבה: פס אופק מנצנץ בין הבתים
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 120), new THREE.MeshBasicMaterial({ color: 0x6f7fa3, fog: false }));
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 120), new THREE.MeshBasicMaterial({ color: 0x6d8f8f, fog: false }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(-262, 0.3, 0); E.add(sea); W.seaFar = sea;
   const shimmer = glow('rgba(255,200,140,', 30); shimmer.scale.set(60, 3, 1); shimmer.position.set(-82, 0.8, -6); E.add(shimmer); W.shimmer = shimmer;
 
@@ -59,12 +56,12 @@ export function buildWorld(scene) {
   const wallM = toon(0xe3d3b8), trimM = toon(0x7d5a3c);
   Y.add(box(13, 3.4, 0.3, wallM, [0, 1.7, 1.05]));
   Y.add(box(13.2, 0.15, 0.5, toon(0xb98b65), [0, 3.45, 1.0]));
-  Y.add(box(0.95, 2.05, 0.06, toon(0x5f7f8f), [0, 1.03, 0.88], 1.02)); // דלת
+  Y.add(box(0.95, 2.05, 0.06, toon(0xa8553a), [0, 1.03, 0.88], 1.02)); // דלת
   Y.add(box(0.06, 0.04, 0.06, toon(0xd8b25a), [0.36, 1.0, 0.84]));
   [[0, 0.11, 0.55, 1.4, 0.22, 0.7], [0, 0.32, 0.67, 1.3, 0.2, 0.46], [0, 0.52, 0.8, 1.2, 0.2, 0.2]].forEach(([x, y, z, w, h, d]) => Y.add(box(w, h, d, toon(0xb8aea0), [x, y, z], 1.01)));
   // חלון המטבח, מואר. אמא בפנים
   const win = new THREE.Group(); win.position.set(2.4, 1.65, 0.89); Y.add(win);
-  win.add(box(1.3, 1.0, 0.04, new THREE.MeshBasicMaterial({ color: 0xffc77a }), [0, 0, 0]));
+  win.add(box(1.3, 1.0, 0.04, new THREE.MeshBasicMaterial({ color: 0xffc77a, toneMapped: false }), [0, 0, 0]));
   win.add(box(1.42, 0.08, 0.12, trimM, [0, 0.54, -0.02], 1.02), box(1.42, 0.1, 0.2, trimM, [0, -0.54, -0.05], 1.02), box(0.06, 1.0, 0.06, trimM, [0, 0, -0.02]));
   const wl = new THREE.PointLight(0xffb066, 1.6, 4, 1.6); wl.position.set(2.4, 1.6, 0.4); Y.add(wl); W.winLight = wl;
   const wg = glow('rgba(255,190,110,', 1.9); wg.material.opacity = 0.6; wg.position.set(2.4, 1.65, 0.7); Y.add(wg); W.winGlow = wg;
@@ -81,7 +78,7 @@ export function buildWorld(scene) {
   // מנורת עבודה של אבא
   const lamp = new THREE.Group(), wood = toon(0x6b4a33);
   lamp.add(box(0.06, 2.2, 0.06, wood, [0, 1.1, 0], 1.04), box(0.7, 0.05, 0.05, wood, [-0.33, 2.17, 0], 1.04));
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c8 })); bulb.position.set(-0.65, 1.95, 0); lamp.add(bulb);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe9b8, toneMapped: false })); bulb.position.set(-0.65, 1.95, 0); lamp.add(bulb);
   const bg = glow('rgba(255,205,130,', 1.4); bg.position.copy(bulb.position); lamp.add(bg);
   const bl = new THREE.PointLight(0xffb96b, 4, 7, 1.5); bl.position.copy(bulb.position); lamp.add(bl);
   lamp.position.set(1.9, 0, -5.0); Y.add(lamp); W.lamp = { light: bl, glow: bg };
@@ -103,7 +100,7 @@ export function buildWorld(scene) {
   [p1, p2].forEach(p => Y.add(box(0.05, 1.8, 0.05, poleM, [p.x, 0.9, p.z])));
   const line = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, p1.distanceTo(p2), 4), new THREE.MeshBasicMaterial({ color: 0x333333 }));
   line.position.copy(p1).lerp(p2, 0.5); line.lookAt(p2); line.rotateX(Math.PI / 2); Y.add(line);
-  const shirts = [0x7fa7c9, 0xe8e2d4, 0x6d8f5e, 0xc9a27f];
+  const shirts = [0x2f6fb4, 0xefe6d4, 0x8a9a5a, 0xd9a441]; // הכחולה: של אבא
   W.laundry = [];
   shirts.forEach((c, i) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.6, 2, 3), toon(c, { side: THREE.DoubleSide })); s.position.copy(p1).lerp(p2, 0.18 + i * 0.2); s.position.y -= 0.32; s.lookAt(s.position.clone().add(new THREE.Vector3(1, 0, 0.3))); Y.add(s); W.laundry.push(s); });
 
@@ -124,18 +121,12 @@ export function buildWorld(scene) {
   // ---------- הרחוב: שיכונים, עמודי חשמל, דקלים ----------
   const blockCols = [0xd9c6a5, 0xcbb9a0, 0xe0cfb3, 0xc4b49c];
   const winT = canvasTex(128, 256, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { const lit = Math.random() < 0.35; x.fillStyle = lit ? '#ffc977' : '#6b6f86'; x.fillRect(10 + c * 30, 12 + r * 31, 18, 18); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(6 + c * 30, 32 + r * 31, 26, 3); } });
-  const addBlock = (x, z, w, d, h, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [toon(blockCols[Math.abs(Math.round(x + z)) % 4]), toon(blockCols[1]), toon(0x9b8f80), toon(0x9b8f80), toon(0xffffff, { map: winT }), toon(0xffffff, { map: winT })]); m.position.set(x, h / 2, z); m.rotation.y = ry; Y.add(m); };
+  const addBlock = (x, z, w, d, h, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [toon(blockCols[Math.abs(Math.round(x + z)) % 4], { board: 0 }), toon(blockCols[1], { board: 0 }), toon(0x9b8f80), toon(0x9b8f80), toon(0xe9d6b4, { map: winT, board: 0 }), toon(0xe9d6b4, { map: winT, board: 0 })]); m.position.set(x, h / 2, z); m.rotation.y = ry; Y.add(m); };
   for (let i = 0; i < 6; i++) addBlock(-14 + i * 6.5, -27, 4.5, 4, 5 + (i % 3) * 2, 0);
   for (let i = 0; i < 4; i++) addBlock(22, -16 + i * 7, 4, 5, 6 + (i % 2) * 2, Math.PI / 2);
   for (let i = 0; i < 3; i++) addBlock(-16, -18 + i * 6.5, 4, 4, 4, Math.PI / 2); // מערב: נמוכים, כדי שהים ייראה
   const poleWood = toon(0x5b4636);
   [[-8, -11], [4, -11.5], [12, -11.5]].forEach(([x, z]) => { Y.add(box(0.14, 6, 0.14, poleWood, [x, 3, z])); Y.add(box(1.2, 0.08, 0.08, poleWood, [x, 5.6, z])); });
-  // דקל: גזע מעוקל וכפות שנופלות, עם שוליים משוננים
-  const frondT = canvasTex(128, 512, (x) => { x.strokeStyle = '#6f8f3f'; x.lineWidth = 7; x.beginPath(); x.moveTo(64, 0); x.lineTo(64, 512); x.stroke(); for (let i = 0; i < 46; i++) { const y = 500 - i * 10.6, L = 60 * Math.sin(Math.PI * Math.min(1, 0.12 + i / 52)); for (const s of [-1, 1]) { x.strokeStyle = i % 3 ? '#5f8a3a' : '#7fa348'; x.lineWidth = 6; x.beginPath(); x.moveTo(64, y); x.quadraticCurveTo(64 + s * L * 0.6, y - 10, 64 + s * L, y - 34); x.stroke(); } } });
-  const frondG = new THREE.PlaneGeometry(0.95, 2.7, 2, 8); frondG.translate(0, 1.35, 0); { const p = frondG.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = y * 0.62; p.setXYZ(i, p.getX(i), Math.sin(a * 0.9) * 1.25, y * 0.86 - Math.abs(p.getX(i)) * 0.0); p.setY(i, Math.sin(a) * 1.0 - y * 0.32 - Math.abs(p.getX(i)) * 0.5); } frondG.computeVertexNormals(); }
-  const frondM = new THREE.MeshLambertMaterial({ map: frondT, alphaTest: 0.4, side: THREE.DoubleSide }), trunkM = toon(0x8a6a48);
-  const palm = (x, z) => { const g = new THREE.Group(), H = 4.6 + Math.random(); for (let k = 0; k < 6; k++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.15 - k * 0.008, 0.19 - k * 0.012, H / 6 + 0.02, 8), trunkM); s.position.set(Math.pow(k / 6, 2) * 0.45, H * (k + 0.5) / 6, 0); g.add(s); } const top = Math.pow(5.4 / 6, 2) * 0.45; const fr = new THREE.InstancedMesh(frondG, frondM, 12), d = new THREE.Object3D(); for (let k = 0; k < 12; k++) { d.position.set(top, H, 0); d.rotation.set(k % 2 ? 0.25 : -0.12, k / 12 * Math.PI * 2, 0, 'YXZ'); d.updateMatrix(); fr.setMatrixAt(k, d.matrix); } g.add(fr); g.position.set(x, 0, z); g.rotation.y = Math.random() * 6; Y.add(g); };
-  palm(-9.5, -7); palm(9, -4); palm(-10, 2.5); palm(8.5, -12); palm(-3, -14);
   const bushM = [toon(0x557f3c), toon(0x4a7036), toon(0x6a8f45)];
   for (let i = 0; i < 40; i++) { const a = Math.random(), x = -12 + a * 26, z = -11 - Math.random() * 5; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + Math.random() * 1.2, 1), bushM[i % 3]); b.position.set(x, 0.6 + Math.random() * 1.5, z); b.scale.y = 0.8 + Math.random() * 0.8; b.userData.old = 'green'; Y.add(b); }
   for (let i = 0; i < 20; i++) { const z = -10 + Math.random() * 12, x = 8 + Math.random() * 4; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + Math.random(), 1), bushM[i % 3]); b.position.set(x, 0.7 + Math.random() * 1.2, z); b.userData.old = 'green'; Y.add(b); }
@@ -147,7 +138,7 @@ export function buildWorld(scene) {
     mom: new THREE.Vector3(2.4, 0, 1.5), // בתוך המטבח, מאחורי החלון
     dana: new THREE.Vector3(0.45, 0.63, 0.6), // הטלפון שנשאר על המדרגה
   };
-  const sign = (text, pos, ry) => { const t = canvasTex(512, 160, (x) => { x.fillStyle = '#2f5d8a'; x.beginPath(); x.roundRect(6, 6, 500, 148, 18); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 6; x.stroke(); x.fillStyle = '#fff'; x.font = '600 56px Heebo'; x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 82); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.4), toon(0xffffff, { map: t })); m.position.copy(pos); m.rotation.y = ry; Y.add(m); Y.add(box(0.05, pos.y, 0.05, poleM, [pos.x, pos.y / 2 - 0.2, pos.z - 0.02])); };
+  const sign = (text, pos, ry) => { const t = canvasTex(512, 160, (x) => { x.fillStyle = '#caa06a'; x.fillRect(0, 0, 512, 160); x.strokeStyle = '#5a3218'; x.lineWidth = 6; x.strokeRect(14, 14, 484, 132); x.fillStyle = '#4a2612'; x.font = "700 84px 'Amatic SC', Heebo"; x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 82); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.4), toon(0xffffff, { map: t })); m.position.copy(pos); m.rotation.y = ry; Y.add(m); Y.add(box(0.05, pos.y, 0.05, poleM, [pos.x, pos.y / 2 - 0.2, pos.z - 0.02])); };
   sign('← לחוף · 600 מ׳', new THREE.Vector3(-7.2, 2.1, -5.0), Math.PI / 2);
   sign('רחוב הנגרים', new THREE.Vector3(4.2, 2.1, -10.2), 0);
 
@@ -187,7 +178,7 @@ function makeBoat() {
   const p = tg.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.abs(z) / (B / 2), e = Math.abs(x) / (L / 2); let y = H + 0.07 + 0.02 * Math.sin(x * 5 + z * 9); if (d > 0.8) y -= (d - 0.8) * 1.1; if (e > 0.9) y -= (e - 0.9) * 1.6; p.setY(i, y); }
   tg.computeVertexNormals(); tg.userData.base = p.array.slice();
-  const tarp = new THREE.Mesh(tg, toon(0x2f62b0, { side: THREE.DoubleSide, transparent: true })); body.add(tarp);
+  const tm = new THREE.MeshStandardMaterial({ color: 0x2c66b8, roughness: 0.62, side: THREE.DoubleSide, transparent: true, bumpMap: canvasTex(256, 256, (x) => { x.fillStyle = '#777'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 64; i++) { x.fillStyle = i % 2 ? '#888' : '#666'; x.fillRect(0, i * 4, 256, 2); x.fillStyle = i % 2 ? 'rgba(160,160,160,.5)' : 'rgba(70,70,70,.5)'; x.fillRect(i * 4, 0, 2, 256); } }, [14, 9]), bumpScale: 1.2 }); tm.userData.raw = 1; const tarp = new THREE.Mesh(tg, tm); body.add(tarp);
   boat.userData = { tarp, hull };
   return boat;
 }

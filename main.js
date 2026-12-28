@@ -9,11 +9,14 @@ import { yardTraces } from './traces.js';
 import { loadAssets, dressNature, dressStreet, dressHome, dressTable } from './assets.js';
 import { makePerson, animatePerson, bubble } from './people.js';
 import { buildWorld, glow, box, canvasTex } from './world.js';
+import { initWood, carve, woodU, woodCfg } from './wood.js';
 import { makePhone } from './phone.js';
 import { makeHand } from './handmesh.js';
 import { makeRealHand } from './handcam.js';
+import { makeRoomView, makeBox, makeShavings, palmPos } from './reality.js';
 import { buildWorkshop, buildBeach, buildCemetery, buildTruck, waves, buildLiving, buildFrame, buildPesach, buildStars } from './places.js';
 import { PHRASE, PENCIL, trait, FAREWELL } from './story.js';
+import { makeJigsaw } from './jigsaw.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('c');
@@ -33,12 +36,14 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 renderer.shadowMap.enabled = !LITE; renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(mobile ? 70 : 62, innerWidth / innerHeight, 0.03, 200);
+const FOV = mobile ? 70 : 62, camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.03, 200);
 const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 const SIT = new THREE.Vector3(-0.35, 1.24, 0.35), STAND = new THREE.Vector3(0.3, 1.74, -1.8);
 rig.position.copy(SIT);
 
+woodCfg.lite = LITE && !/satin/.test(Q);
 const W = buildWorld(scene);
+const roomView = makeRoomView(), shav = makeShavings(); scene.add(roomView.mesh, shav.im); W.sky.renderOrder = -20;
 const boat = W.boat, tarp = boat.userData.tarp;
 const shop = buildWorkshop(), beach = buildBeach(), cem = buildCemetery(), truck = buildTruck();
 const living = buildLiving(), frame = buildFrame(), pesach = buildPesach(), stars = buildStars();
@@ -47,7 +52,7 @@ const phone = makePhone(camera);
 // צללים אמיתיים: השמש עוקבת אחרי השחקן, כך שמפת הצל קטנה וחדה
 { const s = W.sun; s.castShadow = true; s.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048); const c = s.shadow.camera; c.left = c.bottom = -12; c.right = c.top = 12; c.near = 1; c.far = 60; s.shadow.bias = -0.0006; s.shadow.normalBias = 0.03; s.shadow.radius = 3; scene.add(s.target); }
 function shadowAll(root) { root.traverse(o => { if (!o.isMesh || o.material?.isMeshBasicMaterial || o.material?.isSpriteMaterial) return; const tr = o.material?.transparent && o.material.opacity < 0.9; o.receiveShadow = true; if (!tr) o.castShadow = true; }); }
-shadowAll(scene);
+initWood(LITE ? 256 : 512); carve(scene); shadowAll(scene);
 // אורות: מספר האורות הדולקים קבוע. כשהוא משתנה, כל החומרים נבנים מחדש והמכשיר נתקע לכמה שניות
 const lampsAll = []; scene.traverse(o => { if (o.isPointLight) lampsAll.push(o); }); lampsAll.forEach(l => (l.visible = false));
 const lampPool = [0, 1].map(() => { const l = new THREE.PointLight(0xffffff, 0, 6, 1.5); scene.add(l); return l; });
@@ -64,8 +69,9 @@ const dust = (() => {
 })();
 
 // ---------- סימן אחד לכל מה שאפשר לגעת בו: טבעת אור + חץ קופץ ----------
-const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.strokeStyle = '#fff4d6'; x.lineCap = 'round'; for (let k = 0; k < 2; k++) { x.lineWidth = 9 - k * 4; x.globalAlpha = 0.95 - k * 0.4; x.beginPath(); for (let a = 0; a <= 6.4; a += 0.05) { const r = 100 + Math.sin(a * 3 + k) * 4 + k * 8, px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r; a ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); } return new THREE.CanvasTexture(c); })();
-const arrowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fff4d6'; x.strokeStyle = '#3b2a22'; x.lineWidth = 8; x.lineJoin = 'round'; x.beginPath(); x.moveTo(30, 40); x.lineTo(98, 40); x.lineTo(64, 100); x.closePath(); x.fill(); x.stroke(); return new THREE.CanvasTexture(c); })();
+const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.lineCap = 'round'; const ring = (col, w, a0, a1, r0, al) => { x.strokeStyle = col; x.globalAlpha = al; x.lineWidth = w; x.beginPath(); for (let a = a0; a <= a1; a += 0.05) { const r = r0 + Math.sin(a * 3) * 3, px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r; a === a0 ? x.moveTo(px, py) : x.lineTo(px, py); } x.stroke(); };
+  ring('#fff2d8', 30, 0, 6.3, 104, 0.95); ring('#2f6fb4', 19, 0.15, 6.1, 104, 1); for (let i = 0; i < 9; i++) ring(i % 2 ? '#5b95d2' : '#1f5596', 1.6, 0.3 + i * 0.13, 5.6 - i * 0.17, 97 + i * 1.8, 0.75); x.globalAlpha = 0.14; x.fillStyle = '#2f6fb4'; x.beginPath(); x.arc(128, 128, 96, 0, 7); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); // טבעת ממברשת, בכחול של אבא
+const arrowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#2f6fb4'; x.strokeStyle = '#fff2d8'; x.lineWidth = 10; x.lineJoin = 'round'; x.beginPath(); x.moveTo(30, 40); x.lineTo(98, 40); x.lineTo(64, 100); x.closePath(); x.fill(); x.stroke(); return new THREE.CanvasTexture(c); })();
 const markers = [];
 function marker(pos, r = 0.5, h = 1.0) {
   const g = new THREE.Group(); g.position.copy(pos);
@@ -118,10 +124,12 @@ const gy = { a: 0, b: 90, gm: 0, yaw0: null, seen: false };
 addEventListener('deviceorientation', e => { if (e.alpha == null) return; gy.seen = true; gy.a = e.alpha; gy.b = e.beta; gy.gm = e.gamma; look.gyro = true; });
 const eul = new THREE.Euler(), qz = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), Zax = new THREE.Vector3(0, 0, 1), Yax = new THREE.Vector3(0, 1, 0), devQ = new THREE.Quaternion();
 const headingOf = q => { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); return Math.atan2(-f.x, -f.z); };
+let arLock = null; // בסצנות החדר האמיתי: המצלמה זזה בדיוק כמו המכשיר, בלי הגדלה
 function updateLook() {
   if (XR?.pose) { // מעקב AR: הכיוון והמיקום מאותו מקור
     devQ.copy(XR.pose.q); if (!look.gyro || !look.xr) { look.gyro = look.xr = true; gy.yaw0 = -headingOf(devQ); }
     camera.quaternion.copy(devQ).premultiply(new THREE.Quaternion().setFromAxisAngle(Yax, gy.yaw0 + look.yaw));
+    if (arLock) { if (!arLock.p && XR.pose.sure) arLock.p = XR.pose.p.clone(); if (arLock.p) camera.position.copy(XR.pose.p).sub(arLock.p).applyAxisAngle(Yax, gy.yaw0 + look.yaw); }
   } else if (look.gyro) {
     const d = THREE.MathUtils.degToRad, o = d(screen.orientation?.angle ?? window.orientation ?? 0);
     eul.set(d(gy.b), d(gy.a), -d(gy.gm), 'YXZ'); devQ.setFromEuler(eul).multiply(q1).multiply(qz.setFromAxisAngle(Zax, -o));
@@ -173,7 +181,7 @@ function stepWalk(dt) { // צעד אמיתי הופך לתנועה חלקה
 // "רצועה" של כמה סנטימטרים בולעת רעד והתנדנדות. מעבר לה כל תנועה עוברת למשחק מוגדלת: צעד רגוע פי 2.5, צעד מהיר פי 3.6
 const room = { ref: null, d: new THREE.Vector3(), v: 0, y0: null, c: new THREE.Vector3(), f: new THREE.Vector3(), walked: 0 }, SLACK = 0.045, ARM = 0.35; let GAIN = 1; try { GAIN = +localStorage.getItem('uri-gain') || 1; } catch (e) { }
 function roomWalk(dt) {
-  const P = XR?.pose; if (!P || !P.sure || !dt) { room.ref = null; return; }
+  const P = XR?.pose; if (!P || !P.sure || !dt || arLock) { room.ref = null; return; }
   const f = room.f.set(0, 0, -1).applyQuaternion(P.q); if (Math.abs(f.y) > 0.85) f.set(0, Math.sign(-f.y), 0).applyQuaternion(P.q); f.y = 0; f.normalize();
   const c = room.c.copy(P.p).addScaledVector(f, -ARM), busy = !started || moving || hard || $('fade').classList.contains('on');
   if (!room.ref || Math.hypot(c.x - room.ref.x, c.z - room.ref.z) > 0.5) { room.ref = c.clone(); room.d.set(0, 0, 0); room.v = 0; } // התחלה, או קפיצה של המעקב
@@ -231,7 +239,7 @@ const tapOrTime = ms => Promise.race([sleep(ms), new Promise(r => (waitTap = r))
 
 // ---------- קולות ----------
 // כל משפט מוקלט מראש (vo/*.mp3, הרשימה ב־vo/list.json לפי דובר|טקסט). אין הקלטה? הבועה מוצגת לפי זמן קריאה
-let VO = {}; fetch('./vo/list.json?v=191').then(r => r.json()).then(j => { VO = j; }).catch(() => { });
+let VO = {}; fetch('./vo/list.json?v=20').then(r => r.json()).then(j => { VO = j; }).catch(() => { });
 const VOICE = { momYoung: 'mom', danaPast: 'dana' }, WHO = { 'מאיר': 'meir', 'דנה': 'dana', 'אמא': 'mom', 'נדב': 'nadav' }, voBuf = new Map();
 const voRaw = new Map(); // כל ההקלטות יורדות ברקע מיד בהתחלה, כדי שאף משפט לא יישאר בלי קול
 async function voPrefetch() { const all = Object.values(VO).map(v => v[0]); const next = async () => { while (all.length) { const f = all.shift(); if (!voRaw.has(f)) try { voRaw.set(f, await (await fetch(`./vo/${f}.mp3`)).arrayBuffer()); } catch (e) { } } }; await Promise.all([next(), next(), next()]); }
@@ -490,23 +498,28 @@ const choice = async (...a) => remember(await choose(...a));
 const TIMES = {
   dusk: { bg: 0x8c6f7a, fog: 0xc99a86, hs: 0xffd9c4, hg: 0x6a4a35, hi: 1.25, sc: 0xffb070, si: 2.6, sky: 0xffffff, sun: 1, lamp: 1, win: 1.6, sp: [-10, 4, -2], rot: Math.PI },
   evening: { bg: 0x3a3f5c, fog: 0x4a4a66, hs: 0x9aa6d6, hg: 0x3a3040, hi: 0.75, sc: 0x8a90c0, si: 0.6, sky: 0x7d84b4, sun: 0, lamp: 1, win: 2.2, sp: [-10, 6, -2], rot: Math.PI },
-  night: { bg: 0x0d1020, fog: 0x10142a, hs: 0x5a6aa0, hg: 0x101018, hi: 0.3, sc: 0x6070a0, si: 0.18, sky: 0x1e2440, sun: 0, lamp: 0.3, win: 2.5, sp: [-6, 10, 2], rot: Math.PI },
+  night: { bg: 0x0d1020, fog: 0x10142a, hs: 0x5a6aa0, hg: 0x101018, hi: 0.42, sc: 0x6070a0, si: 0.18, sky: 0x1e2440, sun: 0, lamp: 0.3, win: 2.5, sp: [-6, 10, 2], rot: Math.PI },
   dark: { bg: 0x05060c, fog: 0x06070e, hs: 0x2a3050, hg: 0x05050a, hi: 0.08, sc: 0x303860, si: 0.04, sky: 0x0b0e1a, sun: 0, lamp: 0, win: 0.6, sp: [-6, 10, 2], rot: Math.PI },
   dawn: { bg: 0xc9b4c0, fog: 0xe0c4b8, hs: 0xffe6d8, hg: 0x7a6a60, hi: 1.1, sc: 0xffd0a0, si: 1.8, sky: 0xffeeee, sun: 0, lamp: 0, win: 0.4, sp: [10, 4, 2], rot: 0 },
   noon: { bg: 0xf0dcc0, fog: 0xf2e2c8, hs: 0xfff4e4, hg: 0x8a7860, hi: 1.5, sc: 0xffe8c8, si: 2.4, sky: 0xfff0dc, sun: 0, lamp: 0, win: 0, sp: [-6, 10, 3], rot: Math.PI },
   day: { bg: 0xa9c4e0, fog: 0xcfdbe6, hs: 0xffffff, hg: 0x8a8070, hi: 1.4, sc: 0xfff0dc, si: 2.3, sky: 0xc4d8ff, sun: 0, lamp: 0, win: 0, sp: [5, 10, 3], rot: 0 },
 };
+// אור סביבה: כדור שמיים קטן בצבעי השעה, מאיר את העץ מכל הכיוונים. נבנה פעם אחת לכל שעה
+const pmrem = new THREE.PMREMGenerator(renderer), envs = {};
+function envOf(k) { if (envs[k]) return envs[k]; const T = TIMES[k], s = new THREE.Scene(), a = new THREE.Color(T.hs), g = new THREE.Color(T.hg), w = new THREE.Color(T.sc), L = Math.max(0.05, T.hi);
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { a: { value: a.multiplyScalar(0.75 * L) }, g: { value: g.multiplyScalar(0.6 * L) }, w: { value: w.multiplyScalar(T.si) }, d: { value: new THREE.Vector3(...T.sp).normalize() } }, vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;uniform vec3 a,g,w,d;void main(){vec3 n=normalize(v);float s=max(0.,dot(n,normalize(d*vec3(1.,.6,1.))));gl_FragColor=vec4(mix(g,a,smoothstep(-.25,.35,n.y))+w*(pow(s,3.)*.35+pow(s,40.)*2.2),1.);}' });
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), m)); return (envs[k] = pmrem.fromScene(s, 0, 0.1, 20).texture); }
 let live = false, last30 = 0, timeKey = 'dusk', lampK = 1; const sunDir = new THREE.Vector3(-10, 4, -2).normalize().multiplyScalar(25);
 function setTime(k) {
-  const T = TIMES[k]; timeKey = k; scene.background.set(T.bg); scene.fog.color.set(T.fog);
-  W.hemi.color.set(T.hs); W.hemi.groundColor.set(T.hg); W.hemi.intensity = T.hi; W.sun.color.set(T.sc); W.sun.intensity = T.si; sunDir.set(...T.sp).normalize().multiplyScalar(25);
-  W.sky.material.color.set(T.sky); W.sky.rotation.y = T.rot; W.sunS.visible = W.sunD.visible = W.shimmer.visible = !!T.sun;
-  W.clouds.forEach(c => { c.material.color.set(T.sky); c.position.x = Math.abs(c.position.x) * (T.rot ? -1 : 1); });
+  const T = TIMES[k]; timeKey = k; if (!LITE) { scene.environment = envOf(k); scene.environmentIntensity = 0.55; } scene.background.set(T.bg); scene.fog.color.set(T.fog);
+  W.hemi.color.set(T.hs); W.hemi.groundColor.set(T.hg); W.hemi.intensity = T.hi * (LITE ? 1.7 : 0.72); W.sun.color.set(T.sc); W.sun.intensity = T.si; sunDir.set(...T.sp).normalize().multiplyScalar(25);
+  W.sky.material.color.set(T.sky); W.seaFar.material.color.set(0x6d8f8f).multiply(W.sky.material.color); W.sky.rotation.y = T.rot; W.sunS.visible = W.sunD.visible = W.shimmer.visible = !!T.sun;
+  W.clouds.forEach(c => { c.material.color.set(T.sky); c.material.emissive.set(T.sky).multiplyScalar(0.42); });
   lampK = T.lamp; W.winLight.intensity = T.win; W.winGlow.visible = T.win > 0.3;
   dust.visible = k === 'dusk' || k === 'dawn' || k === 'noon';
   stars.visible = k === 'night' || k === 'dark' || k === 'evening'; stars.children[0].material.opacity = k === 'evening' ? 0.35 : 0.85;
 }
-function setPlace(k) { place = k; still = k === 'living'; hard = false; eyeY = 1.74; W.yard.visible = k === 'yard'; shop.g.visible = k === 'shop'; living.g.visible = k === 'living'; beach.g.visible = k === 'beach'; cem.g.visible = k === 'cem'; setSea(k === 'beach' ? 1.6 : (k === 'shop' || k === 'living') ? 0.2 : k === 'cem' ? 0.15 : 1); }
+function setPlace(k) { place = k; still = k === 'living'; hard = false; eyeY = 1.74; W.yard.visible = k === 'yard'; W.seaFar.visible = W.shimmer.userData.near = k !== 'beach'; if (k === 'beach') W.shimmer.visible = false; shop.g.visible = k === 'shop'; living.g.visible = k === 'living'; beach.g.visible = k === 'beach'; cem.g.visible = k === 'cem'; setSea(k === 'beach' ? 1.6 : (k === 'shop' || k === 'living') ? 0.2 : k === 'cem' ? 0.15 : 1); }
 
 // ---------- הדמויות ----------
 const cast = {};
@@ -514,7 +527,7 @@ function person(k, pos) { if (!cast[k]) { cast[k] = makePerson(k); scene.add(cas
 function clearCast() { for (const k in cast) cast[k].visible = false; for (const b of [...bubbles]) dropBubble(b); markers.forEach(unmark); taps = []; }
 
 // ---------- מצב הסיפור ----------
-const S = { lines: [], pings: 0, notes: [], plank: null, memories: [], heardPesach: null, ink: null, met: [], mom: null, yosef: null, nadav: null, dana: null, alone: false, pencil: null, boat: null, line: null };
+const S = { why: [], lines: [], pings: 0, notes: [], plank: null, memories: [], heardPesach: null, ink: null, met: [], mom: null, yosef: null, nadav: null, dana: null, alone: false, pencil: null, boat: null, line: null };
 const has = k => S.met.includes(k);
 const AT = () => ['19:00', '21:30'][S.met.length - 1];
 const NAMES = { mom: 'אמא', yosef: 'יוסף', nadav: 'נדב', dana: 'דנה' };
@@ -539,7 +552,7 @@ const noteTex = t => canvasTex(512, 176, x => { x.fillStyle = '#c99b6a'; x.begin
 function setupNotes() { for (const n of NOTES) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex(n.t), transparent: true })); s.scale.set(0.34, 0.117, 1); s.position.set(...n.p); s.visible = false; scene.add(s); const g = glow('rgba(255,214,130,', 0.5); g.visible = false; g.position.copy(s.position); scene.add(g); Object.assign(n, { s, g, tg: { obj: s, radius: 0.2, dwell: Math.min(1.5, DWELL), small: true, note: n, cb: () => foundNote(n) } }); } }
 const noteOpen = n => !S.notes.includes(n.id) && n.s && n.when() && pend && !pend.phone && !contact && !phoneTap && !moving;
 async function foundNote(n) {
-  S.notes.push(n.id); sfx.paper(); setTimeout(sfx.ok, 180); n.g.visible = false; drawHud(true);
+  S.notes.push(n.id); keep('notes', n.id); sfx.paper(); setTimeout(sfx.ok, 180); n.g.visible = false; drawHud(true);
   const b = bubble(n.t, {}); b.userData.owner = n.s; b.userData.h = 0.1; scene.add(b); addBubble(b); hov.cool = performance.now() + 3200;
   const d = await speak('avner', n.t, { obj: n.s }), c = S.notes.length;
   setTimeout(() => { dropBubble(b); if (c === DAD_NEED) toast('✨', 'נפתחה שורה סודית למצבה');  }, Math.max(d + 400, 2600) / (window.__fast || 1));
@@ -584,7 +597,12 @@ function setGoal(t) { $('hud-goal').textContent = t; if (t) drawHud(); }
 async function mission(title, text) { const el = $('mission'); $('mission-t').textContent = title; $('mission-x').textContent = text; el.classList.add('on'); sfx.ok(); await tapOrTime(readMs(text)); el.classList.remove('on'); await sleep(500); }
 const REMEMBER = { sail: 'אמא תזכור שהזמנת אותה לעלות', stay: 'אמא תזכור שנשארת איתה', sand: 'יוסף יזכור שנתת לקרש שעה', pocket: 'הבלוק של אבא איתך עכשיו', sold: 'נדב סומך על לחיצת היד', wait: 'נדב יחכה עד הבוקר', defend: 'דנה תזכור שהתגוננת', listen: 'דנה תזכור שהקשבת' };
 // שורה אפשרית לאבן: מה ששיחה אחת לימדה על אבא. בסוף בוחרים מביניהן מה לחרוט
-const gotLine = async k => { S.lines.push(k); await mission('שורה לאבן', PHRASE[k][S[k]]); };
+// השאלה שמושכת את כל הסיפור: למה הסירה לא ירדה למים? לכל אחד יש תשובה אחרת, ובכל משחק שומעים רק 2 מתוך 4
+const WHYNOT = { mom: 'כי אמא לא יודעת לשחות', yosef: 'כי הוא אהב לבנות, לא לשוט', nadav: 'כי הוא שמר אותה בשבילי, אם אפול', dana: 'כי הוא חיכה שאבוא לדחוף' }, WHOSE = { mom: 'אמא', yosef: 'יוסף', nadav: 'נדב', dana: 'דנה' };
+// המדף: מה שהתגלה בכל המשחקים נשמר במכשיר
+const SHELF = { why: [], ends: [], notes: [], runs: 0 }; try { Object.assign(SHELF, JSON.parse(localStorage.getItem('uri-shelf') || '{}')); } catch (e) { }
+const keep = (k, v) => { if (v !== undefined && !SHELF[k].includes(v)) SHELF[k].push(v); try { localStorage.setItem('uri-shelf', JSON.stringify(SHELF)); } catch (e) { } };
+const gotLine = async k => { S.lines.push(k); const got = k !== 'dana' || S.dana === 'listen'; if (got) { S.why.push(k); keep('why', k); } await mission(got ? 'למה לא ירדה למים? ' + WHYNOT[k] + '.' : 'למה לא ירדה למים? דנה ידעה, ולא הקשבתי.', PHRASE[k][S[k]]); };
 const remember = k => { if (REMEMBER[k]) setTimeout(() => toast('🧭', REMEMBER[k]), 600); return k; };
 
 
@@ -614,7 +632,7 @@ async function opening() {
     await gesture(phone.at('draft'), { kind: 'scrub', r: 0.36, strokes: d === 'איש משפחה.' ? 4 : 5, ready: () => phone.up > 0.9, snd: () => sfx.paper(), hint: ['✍️', 'סתמי מדי. לקשקש על המשפט'], live: k => { n.scrib = k; phone.draw(); } }); n.struck = true; n.deletable = false; phone.draw(); await sleep(300);
   }
   phone.lower(); await sleep(300);
-  await mission('עד 8:00 בבוקר', 'למצוא שורה שמתאימה רק לאבא.'); setGoal('למצוא מי אבא היה');
+  await mission('עד 8:00 בבוקר צריך שורה לאבן. ומה כותבים, אם לא יודעים', 'למה הסירה אף פעם לא ירדה למים?'); setGoal('לגלות למה הסירה לא ירדה למים');
   const mom = person('mom', new THREE.Vector3(0.25, 0.62, 0.72));
   await walk(mom, [new THREE.Vector3(0.55, 0.42, 0.45), new THREE.Vector3(0.85, 0.21, 0.2), new THREE.Vector3(1.1, 0, -0.6), new THREE.Vector3(0.95, 0, -1.9)], 1.3);
   face(mom, rig.position); if (!look.gyro) aim(mom.position.clone().setY(1.3));
@@ -651,9 +669,9 @@ async function pickVisit() {
   if (!has('nadav')) { const p = person('nadav', W.spots.nadav); face(p, rig.position); p.userData.wave = 1; opts.push({ id: 'nadav', obj: p, walk: new THREE.Vector3(-6.0, 0, -3.9), at: W.spots.nadav, r: 0.55, mh: 2.5, h: 2.3, t: 'נדב?', radius: 0.9 }); }
   if (!has('mom')) { momWindow.visible = true; opts.push({ id: 'mom', obj: momWindow, at: new THREE.Vector3(2.25, 0, 0.45), r: 0.6, mh: 2.35, h: 0.6, t: 'אמא?', radius: 0.8 }); }
   if (!has('dana')) { danaPhone.visible = true; opts.push({ id: 'dana', obj: danaPhone, walk: new THREE.Vector3(W.spots.dana.x, 0, -0.1), at: W.spots.dana.clone().setY(0.63), r: 0.25, mh: 0.4, h: 0.25, t: 'דנה?', radius: 0.4 }); }
-  setGoal(S.met.length ? 'ללכת לדבר עם עוד אחד' : 'ללכת לדבר עם מי שהכיר את אבא');
+  setGoal(S.met.length ? 'לשאול עוד אחד: למה היא לא ירדה למים?' : 'לשאול מישהו: למה היא לא ירדה למים?');
   const k = await choose(opts);
-  S.met.push(k); setGoal('למצוא מי אבא היה');
+  S.met.push(k); setGoal('לגלות למה הסירה לא ירדה למים');
   await fade(AT() + ' · ' + PLACE[k]);
   clearCast(); momWindow.visible = false; danaPhone.visible = false;
   await VISIT[k]();
@@ -836,6 +854,30 @@ const MEM = {
   },
 };
 
+// פאזל הזיכרון (jigsaw.js). התמונה היא צילום אמיתי של הסצנה שנכנסים אליה, מצולמת ברגע אחד מתוך העולם
+const SNAP = { sea: ['noon', 'beach', [9.0, 1.35, 2.6], [4.6, 1.0, 0.2], [['avner', [6.4, 0, 0.9], 0.6]]], film: ['night', 'living', [-0.7, 1.15, -0.35], [-0.7, 0.9, 1.6], [['avner', [-0.95, -0.2, 1.5], Math.PI, 1], ['momYoung', [-0.45, -0.2, 1.5], Math.PI, 1]]], army: ['night', 'yard', [-0.4, 1.5, -1.0], [0.3, 0.95, -4.2], [['avner', [-0.75, 0, -3.0], 0.75]]], pesach: ['dusk', 'yard', [-0.7, 1.55, 0.1], [0.75, 1.0, -3.2], [['avner', [0.15, 0, -3.0], 0.75], ['danaPast', [1.15, 0, -2.3], -2.2]]] };
+let snapRT = null; const snapCam = new THREE.PerspectiveCamera(50, 1.6, 0.05, 200);
+function snapshot(k) {
+  const [t, pl, a, b, who] = SNAP[k], o = { place, timeKey, still, hard, eyeY, lampK, ti: torch.intensity, pb: pencilBoard.visible, tv: tarp.visible, pv: pesach.g.visible, fog: scene.fog.far }; snapRT ??= new THREE.WebGLRenderTarget(768, 480, { type: THREE.HalfFloatType, samples: LITE ? 0 : 4 });
+  camera.visible = false; torch.intensity = 0; pencilBoard.visible = false; tarp.visible = false; pesach.g.visible = k === 'pesach'; setTime(t); setPlace(pl); const mk = markers.map(m => [m, m.visible]); mk.forEach(([m]) => (m.visible = false)); const nv = NOTES.map(n => [n.s.visible, n.g.visible]); NOTES.forEach(n => { n.s.visible = n.g.visible = false; });
+  if (pl === 'living') { W.hemi.color.set(0xffd9b0); W.hemi.intensity = 1.1; } if (k === 'army') { lampK = 2.4; W.hemi.intensity = 2.6; W.hemi.color.set(0x8a96c8); } W.lamp.light.intensity = 4 * lampK;
+  const P = who.map(([n, q, ry, sit]) => { const p = person(n, new THREE.Vector3(...q)); p.rotation.y = ry; p.userData.sit = sit || 0; for (let i = 0; i < 12; i++) animatePerson(p, 1, 0.1, new THREE.Vector3(...a)); return p; });
+  snapCam.position.set(...a); snapCam.lookAt(...b); snapCam.updateMatrixWorld(); W.sun.target.position.set(a[0], 0, a[2] - 2); W.sun.position.copy(W.sun.target.position).add(sunDir); scene.updateMatrixWorld(); updateLamps();
+  const rt = renderer.getRenderTarget(), dv = dust.visible; dust.visible = false; renderer.setRenderTarget(snapRT); renderer.render(scene, snapCam); renderer.setRenderTarget(rt);
+  P.forEach(p => { p.visible = false; p.userData.sit = 0; }); camera.visible = true; setTime(o.timeKey); setPlace(o.place); dust.visible = dv; still = o.still; hard = o.hard; eyeY = o.eyeY; lampK = o.lampK; torch.intensity = o.ti; pencilBoard.visible = o.pb; tarp.visible = o.tv; pesach.g.visible = o.pv; mk.forEach(([m, v]) => (m.visible = v)); NOTES.forEach((n, i) => { [n.s.visible, n.g.visible] = nv[i]; });
+  return snapRT.texture;
+}
+async function jigsaw(k) {
+  const J = makeJigsaw(snapshot(k)), f = new THREE.Vector3(), ang = () => { camera.getWorldDirection(f); return [Math.atan2(-f.x, -f.z), Math.asin(THREE.MathUtils.clamp(f.y, -1, 1))]; }, w = Math.min(1, camera.aspect * 0.95), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  J.g.scale.setScalar(0.001); J.g.position.set(0, 0.02, -0.92); J.g.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.fog = false; }); }); camera.add(J.g); const lamp = torch.intensity; tween(500, e => { torch.intensity = lamp * (1 - e); }); pencilBoard.visible = false; const board = scene.children.length;
+  const a0 = ang(), n = S.memories.length, goal_ = [a0[0] + (n % 2 ? -0.62 : 0.62), THREE.MathUtils.clamp(a0[1] + (n % 2 ? 0.1 : -0.06), -0.5, 0.3)]; tween(900, e => J.g.scale.setScalar(Math.max(0.001, w * e))); sfx.paper();
+  let ease = 0, near = 0, step = 0, skip = false; const t0 = performance.now(); let last = t0;
+  await new Promise(res => { const me = pend = { align: true, goal: goal_, tap: () => { skip = true; }, hint: ['🧩', 'לסובב לאט את המכשיר, עד שהתמונה מתחברת'], soon: true };
+    const tick = () => { const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; const a = ang(), T = (now - t0) / 1000, tol = 0.1 + Math.max(0, T - 14) * 0.012; // ככל שעובר זמן, מספיק להתקרב
+      let x = wrap(a[0] - goal_[0]), y = (a[1] - goal_[1]) * 0.8; const l = Math.hypot(x, y); near = l < tol || skip ? near + dt : Math.max(0, near - dt * 2); ease += ((l < tol * 1.4 ? 1 : 0) - ease) * Math.min(1, dt * 5); J.set(x * (1 - ease * 0.8), y * (1 - ease * 0.8), T);
+      const q = Math.floor(Math.max(0, 0.7 - l) * 10); if (q > step) knock(); step = q; if (near > 0.35) { if (pend === me) pend = null; res([x * 0.2, y * 0.2]); } else requestAnimationFrame(tick); }; tick(); }).then(async ([x, y]) => { await tween(260, e => J.set(x * (1 - e), y * (1 - e))); });
+  J.set(0, 0); ok(); navigator.vibrate?.([20, 30, 60]); await sleep(1100); fade(); await tween(900, e => { J.g.position.z = -0.92 + 0.5 * e; }); camera.remove(J.g); J.dispose(); // נכנסים לתוך התמונה
+}
 async function night() {
   traces(); setTime('night'); setPlace('yard'); rig.position.copy(STAND); phone.time = '23:30'; if (!S.torch) { chest.open = true; chest.swing(1); chest.torch.removeFromParent(); S.torch = true; }
   pullTarp = null; tarp.visible = true; tarp.position.set(0, 0, 0); tarp.rotation.set(0, 0, 0); tarp.material.opacity = 1; aim(new THREE.Vector3(0.6, 1.2, -5), -0.05); await unfade();
@@ -852,7 +894,7 @@ async function night() {
     const left = ['sea', 'film', 'army', 'pesach'].filter(k => !S.memories.includes(k)); setGoal(i ? 'להאיר עוד שורה' : 'להאיר שורה שאבא כתב');
     setTimeout(() => { if (stuck()) L.glow = left; }, HELP_MS + 100); L.glow = null;
     const k = await choose(left.map(id => ({ id, obj: L[id], bare: true, t: LBL[id], radius: 0.09, dwell: 1.8 }))); L.glow = null; L[k].material.emissive.set(0x3a3020);
-    await MEM[k](); await backToBoat();
+    await jigsaw(k); await MEM[k](); await backToBoat();
   }
   S.pencil = S.memories.find(k => k === 'sea' || k === 'film') || 'sea';
   for (let i = 0; i < 4; i++) { torch.intensity = i % 2 ? 9 : 1; await sleep(140); } torch.intensity = 0; await sleep(500);
@@ -957,10 +999,18 @@ async function farewell() {
   await say(d, 'לך. אני אשאיר את המנורה דלוקה.');
   const ex = renderer.toneMappingExposure; await tween(3200, e => { renderer.toneMappingExposure = ex + e * 9; }); await sleep(300); await fade(); renderer.toneMappingExposure = ex; clearCast(); memoryLook(false); still = false;
 }
+const ENDS = { sold: 'מול הים, במסעדה', yard: 'נשארה בחצר', sea: 'ירדה למים' };
+// מה גילית ומה עוד מחכה. מה שלא נשמע עדיין מופיע כסימן שאלה
+function shelfHTML(run) {
+  const tag = (on, who, t) => `<li class="${on ? 'on' : ''}"><b>${who}</b>${on ? t : '?'}</li>`, W_ = Object.keys(WHYNOT), miss = W_.filter(k => !SHELF.why.includes(k)).length;
+  return `<p class="q">למה הסירה לא ירדה למים?</p><ul>${W_.map(k => tag((run ? S.why : SHELF.why).includes(k) || SHELF.why.includes(k), WHOSE[k], WHYNOT[k])).join('')}</ul><p class="q">סופים: ${Object.keys(ENDS).map(k => SHELF.ends.includes(k) ? ENDS[k] : '?').join(' · ')}</p><p class="q">משפטים של אבא על העץ: ${SHELF.notes.length} מתוך 8</p>${run && miss ? `<p class="more">${miss === 1 ? 'נשארה סיבה אחת שלא שמעת.' : `נשארו ${miss} סיבות שלא שמעת.`} שני אנשים אחרים יספרו משהו אחר.</p>` : ''}`;
+}
 async function finale() {
-  await stone(); await farewell();
+  await stone(); await farewell(); outro(await palmScene());
+}
+function outro(palm) { document.body.classList.toggle('palm', !!palm);
   $('outro-title').textContent = S.text; $('outro-body').textContent = SUM[trait(S)];
-  $('outro-stats').textContent = `מצאת ${S.notes.length} מתוך 8 המשפטים שאבא כתב על העץ`;
+  SHELF.runs++; keep('ends', S.boat); $('outro-stats').innerHTML = shelfHTML(true);
   $('outro').hidden = false; $('fade').classList.remove('on');
 }
 
@@ -973,7 +1023,7 @@ function updateRealHand(dt) {
   const now = performance.now(), on = !!hands?.present; if (!hands) return; hands.tick(now); real.fit(hands.video, camera.aspect);
   const s = hov.t?._s, k = s && hov.t !== floorT ? 0.5 * Math.min(1, 0.3 + hov.k) : 0, kd = Math.min(1, dt * 10); // נמשכת בעדינות אל העיגול
   pull[0] += ((s ? (s.x - hands.px) * k : 0) - pull[0]) * kd; pull[1] += ((s ? (s.y - hands.py) * k : 0) - pull[1]) * kd;
-  real.update(hands, camera.aspect, now, dt, pull);
+  real.update(hands, camera.aspect, now, dt, pull); if (real.hide) real.mesh.visible = false;
   holdUpdate(on, kd);
   if (torch.intensity > 0) { const tx = on ? hands.px * 0.55 * camera.aspect : 0, ty = on ? hands.py * 0.55 : 0.1; torchT.position.x += (tx - torchT.position.x) * kd; torchT.position.y += (ty - torchT.position.y) * kd; }
 }
@@ -1047,13 +1097,54 @@ async function showHands(d) { // אבא: "תראה לי את הידיים". כא
   });
   return seen > 700;
 }
+// ---------- הקופסה של אבא: העולם יוצא מתוך החדר האמיתי של השחקן ----------
+const FAR = new Set(); // מה שמחוץ לגדר: לא נכנס לקופסה
+function realRoom(on) { // on = רואים את החדר של השחקן. הגודל והזווית של המצלמה האמיתית, כדי שהקופסה תשב בו במקום
+  document.body.classList.toggle('real', on); real.setRaw(on); arLock = on ? { p: null } : null; if (!on) { camera.position.set(0, 0, 0); camera.fov = FOV; } else if (XR?.fov) camera.fov = XR.fov; camera.updateProjectionMatrix();
+  roomView.U.k.value = on ? 1 : 0; roomView.mesh.visible = on; for (const o of [W.sky, W.seaFar, ...W.clouds]) o.visible = !on; if (on) W.sunS.visible = W.sunD.visible = W.shimmer.visible = false;
+}
+const camFeed = () => XR?.cam || hands?.video || null;
+async function boxScene() {
+  memoryLook(false); document.body.classList.remove('dream'); setTime('noon'); setPlace('yard'); chest.g.visible = false; boat.visible = false; tarp.visible = false; frame.g.visible = true; W.winGlow.visible = false; ribNote.material.opacity = 0; dust.visible = false; still = hard = true;
+  const KID = 1.56, S0 = 1 / 30, C = new THREE.Vector3(0, 0, -4.35), Y = W.yard; rig.position.set(-3.1, KID, -0.7); aim(new THREE.Vector3(0.3, 1.3, -2.5), -0.5);
+  if (!FAR.size) { const b = new THREE.Box3(); Y.children.forEach(o => { if (o.isLight || !o.visible) return; b.setFromObject(o); if (b.max.x > 7.2 || b.min.x < -7.2 || b.min.z < -10.6 || b.max.y > 4.2) FAR.add(o); }); }
+  FAR.forEach(o => (o.visible = false));
+  const d = person('avner', new THREE.Vector3(0.5, 0, -2.3)); face(d, new THREE.Vector3(0.5, 0, -3.0)); d.userData.work = 1; Y.add(d);
+  const dir = new THREE.Vector3(3.4, 0, -1.8).normalize(), B = rig.position.clone().addScaledVector(dir, 0.72).setY(KID - (look.gyro || XR ? 0.32 : 0.52)), F = B.clone().addScaledVector(C, -S0).divideScalar(1 - S0), box = makeBox(); shadowAll(box); scene.add(box);
+  let lift = 0; const size = s => { Y.scale.setScalar(s); Y.position.copy(F).multiplyScalar(1 - s); box.scale.setScalar(s / S0); box.position.copy(Y.position).addScaledVector(C, s); Y.position.y += lift; }; size(S0); Y.visible = false; const { lid, knob, glow } = box.userData;
+  realRoom(true); $('narr').textContent = 'על השולחן נשארה קופסה של אבא.';
+  for (let i = 0; i < 90 && wantHands && !camFeed() && !handsState.startsWith('אין'); i++) await sleep(300); // המצלמה נדלקת
+  await sleep(1400); let open = 0, knocks = true; (async () => { while (knocks) { for (let i = 0; i < 3 && knocks; i++) { knock(); box.rotation.z = open > 0.1 ? 0 : 0.012; setTimeout(() => (box.rotation.z = 0), 70); await sleep(700); } await sleep(1300); } })(); // מישהו דופק בפנים
+  await unfade(); await sleep(1600);
+  if (wantHands && !hands) pend = { tap: () => { }, hint: ['⏳', 'רגע, מכינים את היד'] }; for (let i = 0; i < 200 && wantHands && !hands && !handsState.startsWith('אין'); i++) await sleep(300);
+  await gesture(knob, { kind: 'pull', dir: [0, 1], need: 0.5, r: 0.3, hint: ['✊', 'מישהו דופק בפנים. לתפוס את החבל הכחול ולהרים'], live: k => { open = k; Y.visible = k > 0.03; lid.rotation.z = -k * 1.95; glow.material.opacity = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.75; roomView.U.warm.value = k * 0.8; } });
+  lid.rotation.z = -1.95; Y.visible = true; shav.burst(B.clone().setY(B.y + 0.12)); noise(1.1, 900, 0.09, 0.5); navigator.vibrate?.([30, 40, 90]); hov.cool = performance.now() + 9e4;
+  tween(2600, e => { lift = 0.13 * e; size(S0); }); await sleep(4200); knocks = false; // החצר עולה מתוך הקופסה, כמו תיבת נגינה
+  d.userData.work = 0; face(d, new THREE.Vector3(-3.1, 0, -0.7)); await sleep(1700); // אבא מפסיק לדפוק, ומרים את הראש אלינו
+  // העולם גדל עד שאנחנו בתוכו
+  setSea(1.2, 3); noise(3.4, 420, 0.14, 0.4); let far = false; shav.burst(B.clone().setY(B.y + 0.1), 0.4, 2.2); await tween(5200, e => { const s = S0 * Math.pow(1 / S0, e); lift = 0.13 * (1 - e); size(s); const q = THREE.MathUtils.smoothstep(e, 0.55, 0.95); roomView.U.k.value = 1 - q; if (e > 0.5 && !far) { far = true; for (const o of [W.sky, W.seaFar, ...W.clouds]) o.visible = true; } if (e > 0.6) FAR.forEach(o => (o.visible = true)); if (e > 0.8) box.visible = false; if (XR) { camera.fov = THREE.MathUtils.lerp(XR.fov || FOV, FOV, q); camera.updateProjectionMatrix(); } });
+  size(1); Y.position.set(0, 0, 0); scene.remove(box); scene.add(d); realRoom(false); FAR.forEach(o => (o.visible = true)); dust.visible = true; hard = false; hov.cool = 0; document.body.classList.add('dream'); memoryLook(true); boxed = true;
+}
+let boxed = false, stage = '';
+// הסוף: חזרה לחדר. הסירה הקטנה יוצאת מהקופסה, ונוחתת על כף היד של השחקן
+async function palmScene() {
+  if (!camFeed()) return false; clearCast(); W.yard.visible = true; scene.attach(boat); for (const p of [W.yard, shop.g, beach.g, cem.g, living.g, stars]) p.visible = false; dust.visible = false; setTime('dusk'); place = 'room'; still = hard = true; memoryLook(false); document.body.classList.remove('dream'); phone.g.visible = false;
+  rig.position.set(-3.1, 1.56, -0.7); aim(new THREE.Vector3(0.3, 1.3, -2.5), -0.35); const dir = new THREE.Vector3(3.4, 0, -1.8).normalize(), B = rig.position.clone().addScaledVector(dir, 0.72).setY(look.gyro || XR ? 1.2 : 1.04), box = makeBox(); box.userData.lid.rotation.z = -1.95; box.position.copy(B); scene.add(box); shadowAll(box);
+  const K = 0.062, home = B.clone().setY(B.y + 0.03), at = home.clone(), q = new THREE.Vector3(); boat.visible = true; tarp.visible = false; floatBoat = false; boat.scale.setScalar(K); boat.position.copy(at); boat.rotation.set(0, -0.85, 0); boat.children.forEach((c, i) => (c.visible = i === 0)); real.hide = true; stage = 'palm'; realRoom(true); roomView.U.warm.value = 0.55; setSea(0.4, 2);
+  await unfade(); await sleep(1500); const rise = B.clone().setY(B.y + 0.27); await tween(2600, e => boat.position.lerpVectors(home, rise, e)); at.copy(rise); const by = box.position.y; tween(1500, e => { box.position.y = by - 0.9 * e * e; box.scale.setScalar(Math.max(0.001, 1 - e * 0.6)); if (e === 1) scene.remove(box); }); // הקופסה מפנה את המקום ליד
+  let held = 0, t0 = performance.now(), last = t0, skip = false, landed = false; const me = pend = { tap: () => { skip = true; }, hint: ['🖐️', 'לפתוח את כף היד מול המצלמה'] };
+  await new Promise(res => { const tick = () => { const n = performance.now(), dt = Math.min(0.1, (n - last) / 1000), f = palmPos(hands, camera, q); last = n; if (f) { camera.localToWorld(f); f.y += 0.012; at.lerp(f, 1 - Math.exp(-dt * (landed ? 14 : 4))); if (at.distanceTo(f) < 0.05) { held += dt; if (!landed && held > 0.25) { landed = true; pend = null; ok(); navigator.vibrate?.([30, 50, 90]); setSea(1.6, 2); shav.burst(at.clone(), 0.05, 0.7, 0.35); } } } else at.lerp(rise, 1 - Math.exp(-dt * 1.5));
+    const tt = n / 1000; boat.position.copy(at); boat.position.y += Math.sin(tt * 1.4) * 0.004; boat.rotation.z = Math.sin(tt * 1.1) * 0.07; boat.rotation.x = Math.sin(tt * 0.8) * 0.05; if (landed && held > 7 || skip || n - t0 > 45000) { pend = null; res(); } else requestAnimationFrame(tick); }; tick(); });
+  return landed;
+}
 async function prologue() {
+  if (!boxed && !/nobox/.test(Q)) await boxScene();
   memoryLook(true); setTime('noon'); setPlace('yard'); chest.g.visible = false; boat.visible = false; frame.g.visible = true; W.winGlow.visible = false; ribNote.material.opacity = 0;
   const KID = eyeY = 1.56, DAD = new THREE.Vector3(0.5, 0, -2.3); // אורי בן 12, אבא מולו ובגובה טבעי
   rig.position.set(-3.1, KID, -0.7); aim(new THREE.Vector3(0.3, 1.3, -2.5), -0.06);
   const d = person('avner', DAD); face(d, new THREE.Vector3(0.5, 0, -3.0)); d.userData.work = 1;
-  let hammering = true; (async () => { while (hammering) { knock(); await sleep(800); } })();
-  still = true; await unfade(); await sleep(900);
+  let hammering = !boxed; (async () => { while (hammering) { knock(); await sleep(800); } })();
+  still = true; await unfade(); await sleep(boxed ? 200 : 900);
   hammering = false; d.userData.work = 0; face(d, rig.position);
   await say(d, 'אורי! היום מתחילים לבנות.');
   // 1. הידיים
@@ -1133,15 +1224,15 @@ const CHAPTERS = [
   ['dawn', 'השחר והמשאית', dawn], ['cem', 'האבן והפרידה', finale],
 ];
 const EXTRA = [['mom', 'אמא', talk('mom')], ['yosef', 'יוסף', talk('yosef')], ['nadav', 'נדב', talk('nadav')], ['dana', 'דנה', talk('dana')]];
-async function game() {
+async function game() { if (/[?&]gal/.test(Q)) { document.body.className = 'started'; return; }
   const id = new URLSearchParams(Q).get('scene'); let i = Math.max(0, CHAPTERS.findIndex(c => c[0] === id)); const x = EXTRA.find(c => c[0] === id);
   if (window.__jump) { await window.__jump(VISIT, dawn, finale, night); i = 1; }
-  if (x) { setGoal('למצוא מי אבא היה'); await x[2](); i = 4; }
+  if (x) { setGoal('לגלות למה הסירה לא ירדה למים'); await x[2](); i = 4; }
   if (i > 4) { // בחירות לדוגמה למי שמדלג
     const D = { mom: 'sail', dana: 'listen', yosef: 'sand' }; for (const k of ['mom', 'dana', 'yosef']) if (S.met.length < 2 && !S.met.includes(k)) { S.met.push(k); S[k] = D[k]; } S.plank ??= 85;
     if (i > 5) { S.memories = ['sea', 'film']; S.pencil = 'sea'; S.notes.push('door', 'lamp', 'blue'); } if (i > 6) { S.boat = 'sea'; }
   }
-  if (i > 2 || x) { tarp.visible = false; setGoal('למצוא מי אבא היה'); }
+  if (i > 2 || x) { tarp.visible = false; setGoal('לגלות למה הסירה לא ירדה למים'); }
   if (i || x) { document.body.classList.remove('dream'); frame.g.visible = false; boat.visible = true; }
   for (const c of CHAPTERS.slice(i)) { logAt('פרק: ' + c[1]); await c[2](); }
 }
@@ -1193,7 +1284,7 @@ logAt('מסך הפתיחה', 1);
 const mark = ok => { try { if (started && live) localStorage.setItem(LOG, JSON.stringify({ ok, at: `${place} · ${timeKey} · ${$('cap').textContent} · ${Math.round(performance.now() / 1000)} שנ׳ · ${renderer.info.memory.textures} טקסטורות · ${PR.toFixed(2)}` })); } catch (e) { } };
 setInterval(() => mark(0), 2000); addEventListener('pagehide', () => mark(1));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); mark(0); $('fade').classList.add('on'); $('cap').textContent = 'הגרפיקה נעצרה. טוענים מחדש…'; setTimeout(() => location.reload(), 2500); });
-const assetsReady = loadAssets([...(crashed ? [] : ['nature']), 'home', 'table', 'street']).then(() => { if (started) return; const o = { yard: W.yard, beach: beach.g, cem: cem.g, living: living.g, shop: shop.g, boatClear: (x, z) => !(Math.abs(x) < 2.6 && Math.abs(z + 4.2) < 1.4) && !(Math.abs(x) < 0.6 && z > -4) && !(x < -1.6 && x > -4 && Math.abs(z + 5.2) < 1) }; if (!crashed) dressNature(o, LITE); dressStreet(o); dressHome(o); dressTable(o); }).catch(e => console.warn('assets', e.message));
+const assetsReady = loadAssets(['home', 'table', 'street']).then(() => { if (started) return; const o = { yard: W.yard, beach: beach.g, cem: cem.g, living: living.g, shop: shop.g, boatClear: (x, z) => !(Math.abs(x) < 2.6 && Math.abs(z + 4.2) < 1.4) && !(Math.abs(x) < 0.6 && z > -4) && !(x < -1.6 && x > -4 && Math.abs(z + 5.2) < 1) }; if (!crashed) dressNature(o, LITE); dressStreet(o); dressHome(o); dressTable(o); }).catch(e => console.warn('assets', e.message));
 xrReady();
 $('start').onclick = () => begin(false); $('start-room').onclick = () => begin(true);
 async function begin(withRoom) {
@@ -1215,6 +1306,7 @@ async function begin(withRoom) {
   document.body.classList.add('dream'); $('cap').textContent = ''; $('narr').textContent = 'אורי חלם שהוא שוב בן 12.'; voPrefetch(); if (!/scene=/.test(Q) || /scene=dream/.test(Q)) await sleep(3400);
   game();
 }
+if (SHELF.runs || SHELF.why.length) { $('shelf').innerHTML = shelfHTML(); $('shelf').hidden = false; }
 $('again').onclick = () => location.reload();
 
 // ---------- לולאה ----------
@@ -1229,7 +1321,7 @@ function loop() {
   real.tint.setRGB(...HAND_TINT[timeKey]); updateLook(); camera.updateMatrixWorld(); rig.updateMatrixWorld(); camera.getWorldPosition(camPos);
   W.sun.target.position.set(rig.position.x, 0, rig.position.z - 2); W.sun.position.copy(W.sun.target.position).add(sunDir);
   for (const k in cast) if (cast[k].visible) animatePerson(cast[k], t, dt, camPos);
-  phone.update(dt, t); updateWalk(dt); updateHands(dt); updateTouch(dt);
+  phone.update(dt, t); updateWalk(dt); updateHands(dt); updateTouch(dt); shav.tick(dt); if (roomView.mesh.visible && !roomView.update(camFeed(), camera.aspect, !!hands?.mirror && !XR)) roomView.U.k.value *= 1;
   // בועות: גודל טקסט קבוע על המסך
   const placed = [];
   for (const b of bubbles) {
@@ -1303,4 +1395,4 @@ function updateEdges() {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (XR) return; PR = Math.min(PR, maxPR()); renderer.setPixelRatio(PR); renderer.setSize(innerWidth, innerHeight); });
 
 // לבדיקות בלבד: next = לדלג על בועה, act = לבצע את הפעולה שמחכים לה, choose(id) = לבחור
-window.__dbg = { markers, goTo, get XR() { return XR; }, get ROOM() { return ROOM; }, room, slot, steps, get dials() { return DIALS.map(d => { const q = screenOf(d); return q && [q.x, q.y]; }); }, chest, extras: () => extras().length, onMotion, traces: () => traces(), view: (t, pl, a, b) => { document.body.classList.remove('dream'); $('fade').classList.remove('on'); setTime(t); setPlace(pl); rig.position.set(...a); aim(new THREE.Vector3(...b), Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2]))); }, openNotes: () => NOTES.filter(noteOpen).map(n => { const q = screenOf(n.tg); return { id: n.id, p: n.s.getWorldPosition(new THREE.Vector3()).toArray(), s: q && [q.x, q.y] }; }), aimAt: a => aim(new THREE.Vector3(...a)),  phoneAt: (x, y) => { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x, y), camera); return phone.hit(r); }, get wantPhone() { return !!phoneTap; },  get hands() { return hands; }, set hands(h) { hands = h; }, ghost, get hold() { return contact; }, get holding() { return !!holding; }, limit: p => limit(p), camera, held, hov, renderer, get still() { return still; }, S, look, next: () => waitTap?.(), act: () => pend?.tap?.(), choose: id => pend?.choose?.(id), get pend() { return pend; }, phone, get rig() { return rig.position; }, cast };
+window.__dbg = { outro, uiDemo: () => { const m = cast.mom; say(m, 'הוא קנה לי את זה. לפני 19 שנה.'); setGoal('לשאול מישהו: למה היא לא ירדה למים?'); $('mission-t').textContent = 'למה לא ירדה למים? כי אמא לא יודעת לשחות.'; $('mission-x').textContent = PHRASE.mom.sail; setTimeout(() => $('mission').classList.add('on'), 100); onTapOn(boat.userData.hull, () => { }, 0.6); marker(new THREE.Vector3(-1, 0, -2.6), 0.55, 1.1); }, scene, tarp, jigsaw, snapshot, get look() { return look; }, markers, goTo, palmScene, boxScene, gal: (t, pl, a, b, c) => { document.body.classList.remove('dream'); $('fade').classList.remove('on'); clearCast(); setTime(t); setPlace(pl); phone.g.visible = false; truck.g.visible = t === 'dawn'; rig.position.set(...a); aim(new THREE.Vector3(...b), Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2]))); for (const [k, q, s] of c) { const P = person(k, new THREE.Vector3(...q)); face(P, rig.position); if (s) { P.userData.sit = 1; P.position.y = -0.2; } } }, get XR() { return XR; }, get ROOM() { return ROOM; }, room, slot, steps, get dials() { return DIALS.map(d => { const q = screenOf(d); return q && [q.x, q.y]; }); }, chest, extras: () => extras().length, onMotion, traces: () => traces(), view: (t, pl, a, b) => { document.body.classList.remove('dream'); $('fade').classList.remove('on'); setTime(t); setPlace(pl); rig.position.set(...a); aim(new THREE.Vector3(...b), Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2]))); }, openNotes: () => NOTES.filter(noteOpen).map(n => { const q = screenOf(n.tg); return { id: n.id, p: n.s.getWorldPosition(new THREE.Vector3()).toArray(), s: q && [q.x, q.y] }; }), aimAt: a => aim(new THREE.Vector3(...a)),  phoneAt: (x, y) => { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x, y), camera); return phone.hit(r); }, get wantPhone() { return !!phoneTap; },  get hands() { return hands; }, set hands(h) { hands = h; }, ghost, get hold() { return contact; }, get holding() { return !!holding; }, limit: p => limit(p), camera, held, hov, renderer, get still() { return still; }, S, look, next: () => waitTap?.(), act: () => pend?.tap?.(), choose: id => pend?.choose?.(id), get pend() { return pend; }, phone, get rig() { return rig.position; }, cast };
