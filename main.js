@@ -168,8 +168,8 @@ function goTo(pos, { r = 1.0, target = null, hint = null, y = rig.position.y } =
     const m = marker(pos, 0.55, 1.1); let off = null, fin = false;
     const done = () => { if (fin) return; fin = true; goal = null; off?.(); unmark(m); if (pend === me) pend = null; ok(); res(); };
     const go = async () => { if (moving || fin) return; const a = rig.position, d = Math.hypot(pos.x - a.x, pos.z - a.z); await move(new THREE.Vector3(pos.x, y, pos.z), Math.max(500, d * 420)); done(); };
-    off = onTapOn(m, go, 0.9, 1.5); taps[taps.length - 1].off = new THREE.Vector3(0, 0.05, 0); goal = { pos, r, done };
-    const me = pend = { tap: go, hint: hint || ['👉', 'להצביע על העיגול שעל הרצפה כדי ללכת'] };
+    off = onTapOn(m, go, 0.9, 1.5); taps[taps.length - 1].off = new THREE.Vector3(0, 0.75, 0); goal = { pos, r, done };
+    const me = pend = { tap: go, hint: hint || ['👉', 'להצביע על העיגול כדי ללכת אליו'] };
   });
 }
 
@@ -335,7 +335,7 @@ function updateTouch(dt) {
     else t = snap(hx, hy, 0.34, true);
   }
   if (!t && here && started && now > hov.cool && !moving && !phoneTap && hands.point) { // מצביעים על הרצפה = הולכים לשם
-    const g = floorAt(hx, hy); if (g) { if (hov.t !== floorT || g.distanceTo(floorMark.position) > 0.7) { floorMark.position.copy(g); floorT._k = 0; hov.k = 0; } t = floorT; t._s = screenOf(floorT) || { x: hx, y: hy }; }
+    const g = floorAt(hx, hy - 0.22); if (g) { if (hov.t !== floorT || g.distanceTo(floorMark.position) > 0.7) { floorMark.position.copy(g); floorT._k = 0; hov.k = 0; } t = floorT; t._s = screenOf(floorT) || { x: hx, y: hy }; }
   }
   floorMark.userData.on = t === floorT || auto ? 1 : 0;
   for (const q of [...taps, ...Object.values(phoneT)]) if (q !== t && q._k) q._k = Math.max(0, q._k - dt * 0.35); // יציאה קצרה מהעיגול לא מאפסת
