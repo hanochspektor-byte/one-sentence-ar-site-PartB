@@ -158,6 +158,7 @@ function push(p, cx, cz, rx, rz) { const x = (p.x - cx) / rx, z = (p.z - cz) / r
 function limit(p) {
   const C = THREE.MathUtils.clamp;
   if (place === 'yard') { p.x = C(p.x, -6.2, 5.6); p.z = C(p.z, -9.2, 0.1); push(p, 0, -4.2, 2.35, 1.25); }
+  else if (place === 'living') { p.x = C(p.x, -2.3, 2.5); p.z = C(p.z, -2.0, 0.9); }
   else { const L = place === 'beach' ? 3.5 : 1.3, dx = p.x - home.x, dz = p.z - home.z, l = Math.hypot(dx, dz); if (l > L) { p.x = home.x + dx / l * L; p.z = home.z + dz / l * L; } }
   for (const k in cast) if (cast[k].visible) push(p, cast[k].position.x, cast[k].position.z, 1.0, 1.0);
 }
@@ -252,7 +253,7 @@ function pickAt(r) {
 }
 // נקודה על הרצפה שמצביעים עליה (רק כשאפשר ללכת)
 const floorRay = new THREE.Raycaster(), floorV = new THREE.Vector2();
-function floorAt(x, y) { if (!canWalk() || (place !== 'yard' && place !== 'beach')) return null; floorRay.setFromCamera(floorV.set(x, y), camera); const { origin: o, direction: d } = floorRay.ray; if (d.y > -0.08) return null; const g = o.clone().addScaledVector(d, -o.y / d.y), l = Math.hypot(g.x - o.x, g.z - o.z); if (l > 7 || l < 0.7) return null; g.y = 0; limit(g); return g; }
+function floorAt(x, y) { if (!canWalk() || !['yard', 'beach', 'living'].includes(place)) return null; floorRay.setFromCamera(floorV.set(x, y), camera); const { origin: o, direction: d } = floorRay.ray; if (d.y > -0.08) return null; const g = o.clone().addScaledVector(d, -o.y / d.y), l = Math.hypot(g.x - o.x, g.z - o.z); if (l > 7 || l < 0.7) return null; g.y = 0; limit(g); return g; }
 const floorMark = marker(new THREE.Vector3(), 0.45, 0); floorMark.userData.on = 0; floorMark.userData.fixed = true;
 const floorT = { obj: floorMark, radius: 0.45, dwell: 1.2, cb: () => { auto = floorMark.position.clone(); } };
 let gazeT = null; const gazeRay = new THREE.Raycaster(), CENTER = new THREE.Vector2(0, 0);
@@ -408,11 +409,10 @@ function addNote(time, text) { phone.time = time; phone.notes.push({ text: time 
 //                                התסריט
 // =====================================================================
 async function opening() {
-  setTime('dusk'); setPlace('yard'); still = true; rig.position.copy(SIT); aim(new THREE.Vector3(-20, 1.6, -6));
-  await unfade();
+  setTime('dusk'); setPlace('yard'); still = true; rig.position.set(0.05, 2.15, 0.6); aim(new THREE.Vector3(-20, 1.6, -9));
+  await unfade(); await sleep(700);
+  await move(new THREE.Vector3(-0.3, 1.75, 0.3), 1300); await move(SIT, 1100, false); sfx.rustle(); // יוצא מהבית ומתיישב על המדרגות
   await sleep(2200); // רגע להסתכל סביב. ים, שקיעה, חתול
-  await think('שבועיים.');
-  await sleep(2500);
   await think('הסירה של אבא מאחוריי. הים 600 מטר מכאן.');
   await sleep(2500);
   // הטלפון רוטט בכיס, ואז עולה מהיד
@@ -1078,9 +1078,37 @@ async function prologue() {
   if (!look.gyro) aim(new THREE.Vector3(0.1, 1.3, -3.5), -0.2);
   await say(d, 'כל דבר טוב שקורה פה, אני כותב על העץ.');
   await say(d, 'בקיץ הבא נוריד אותה למים. אתה ואני.');
-  await think('הייתי בטוח שהוא צודק.');
-  await fade('19 שנה אחר כך · 18:30', 'אבנר בנה את הסירה 19 שנה, והיא לא נגעה במים. שבועיים אחרי הלוויה, אורי ישב על המדרגות.');
-  clearCast(); memoryLook(false); frame.g.visible = false; boat.visible = true; still = false;
+  // החלום מתמוסס באור
+  await say(d, 'אורי?'); const ex = renderer.toneMappingExposure; tween(2600, e => { renderer.toneMappingExposure = ex + e * 9; }); say(d, 'אורי.'); await sleep(2600);
+  await lids(0, 900); renderer.toneMappingExposure = ex;
+  clearCast(); memoryLook(false); document.body.classList.remove('dream'); frame.g.visible = false; boat.visible = true; still = false;
+}
+
+// ---------- להתעורר: המסך הוא העפעפיים של אורי ----------
+let lidK = 1; // 1 = פקוחות, 0 = עצומות
+function setLids(k) { lidK = k; const el = $('lids'); el.style.setProperty('--o', k); el.style.visibility = k > 0.995 ? 'hidden' : 'visible'; canvas.style.filter = k > 0.995 ? '' : `blur(${((1 - k) * 9).toFixed(1)}px)`; }
+async function lids(to, dur) { const a = lidK; await tween(dur, e => setLids(a + (to - a) * e)); setLids(to); }
+async function wake() {
+  setTime('dusk'); setPlace('living'); still = true; living.morning(true);
+  rig.position.set(0.3, 0.72, 1.45); aim(new THREE.Vector3(0.1, 1.2, -3), 0.35); // שוכב על הספה
+  const give = new THREE.Group(); give.position.set(0.05, 0.47, 0.55); pencil.rotation.set(Math.PI / 2, 0, 0.9); give.add(pencil); give.scale.setScalar(2); living.g.add(give);
+  await sleep(1300); // חושך. רק הים
+  await lids(0.22, 1100); await sleep(350); await lids(0, 300); await sleep(700);
+  await lids(0.5, 900); await sleep(300); await lids(0.04, 240); await sleep(260); await lids(1, 1300);
+  await think('שוב החלום הזה.');
+  await move(new THREE.Vector3(0.3, 1.05, 1.5), 1500, false); if (!look.gyro) aim(new THREE.Vector3(0.05, 0.6, 0.2), -0.42);
+  // העיפרון מהחלום מונח על השולחן
+  await tapOnce(give, 0.3); sfx.paper(); living.g.remove(give); pencil.rotation.set(0, 0, 0.7); held.add(pencil); held.visible = true;
+  await think('העיפרון של אבא. אבא מת לפני שבועיים.');
+  held.visible = false; held.remove(pencil);
+  // לקום, ולצאת
+  await move(new THREE.Vector3(0.9, 1.62, 0.6), 1500); if (!look.gyro) aim(living.door.getWorldPosition(new THREE.Vector3()), -0.08);
+  const off = living.photo && onTapOn(living.photo, async () => { off(); await think('הייתי בן 12 כשהתחלנו. אני בן 31.'); }, 0.4);
+  await new Promise(r => { const fin = () => { stop(); if (pend === me) pend = null; r(); }, stop = onTapOn(living.door, fin, 0.5), me = pend = { tap: fin, hint: ['🚪', 'להצביע על הדלת ולצאת החוצה'] }; });
+  off?.();
+  await move(new THREE.Vector3(-1.9, 1.62, -0.7), 2200); noise(0.5, 260, 0.09, 0.8);
+  await fade('18:30', 'אבנר בנה בחצר סירה, 19 שנה. היא אף פעם לא נגעה במים.');
+  living.morning(false);
 }
 
 // ---------- כתב יד: מה שהשחקן כותב על נייר אמיתי נחרת על האבן ----------
@@ -1137,6 +1165,7 @@ function fingerPad() {
 
 async function game() {
   await prologue();
+  await wake();
   await opening();
   for (let i = 0; i < 2; i++) { await fade(); clearCast(); setTime(i === 0 ? 'dusk' : 'evening'); await sleep(300); await unfade(); await pickVisit(); }
   await fade('23:30 · החצר', 'כשאורי חזר לחצר, כבר היה חושך.'); clearCast();
@@ -1193,7 +1222,7 @@ $('start').onclick = async () => {
   $('fade').classList.add('on', 'instant'); $('intro').hidden = true; document.body.classList.add('started'); started = true; live = true; last30 = 0;
   if (wantHands) setTimeout(() => { logAt('מצלמה וזיהוי יד'); initHands(); }, 1500); // אחרי שהציור התייצב. המשחק לא מחכה ליד
   await sleep(50); $('fade').classList.remove('instant');
-  $('cap').textContent = 'קריית ים · 1999'; $('narr').textContent = 'אבנר התחיל לבנות סירה בחצר. אורי, הבן שלו, היה בן 12.'; await sleep(4800);
+  document.body.classList.add('dream'); $('cap').textContent = ''; $('narr').textContent = 'אורי חלם שהוא שוב בן 12.'; await sleep(4800);
   game();
 };
 $('again').onclick = () => location.reload();

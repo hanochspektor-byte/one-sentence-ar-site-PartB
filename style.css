@@ -124,3 +124,11 @@ body.memory #grain{opacity:.18}
 #spots i.on{opacity:1;animation:spot 1.5s ease-in-out infinite}#spots i.small{--s:48px}#spots i.hot{animation:none;transform:scale(1.3)}
 @keyframes spot{50%{transform:scale(1.12)}}
 #hint.up{bottom:auto;top:34%}
+
+/* העפעפיים של אורי: 0 עצומות, 1 פקוחות */
+#lids{--o:1;position:fixed;inset:0;z-index:4;pointer-events:none;visibility:hidden;overflow:hidden}
+#lids i{position:absolute;left:-30%;width:160%;height:75%;background:#050406;box-shadow:0 0 46px 26px #050406}
+#lids i:first-child{bottom:calc(46% + var(--o)*76%);border-radius:0 0 50% 50%/0 0 calc(var(--o)*46%) calc(var(--o)*46%)}
+#lids i:last-child{top:calc(46% + var(--o)*76%);border-radius:50% 50% 0 0/calc(var(--o)*46%) calc(var(--o)*46%) 0 0}
+/* חלום: קצוות לבנים ורכים */
+body.dream #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(255,246,226,0) 45%,rgba(255,246,226,.62) 100%)}

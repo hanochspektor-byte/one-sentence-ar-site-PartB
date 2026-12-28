@@ -137,11 +137,20 @@ export function buildLiving() {
   // קערת פופקורן על השולחן
   g.add(box(0.9, 0.06, 0.5, W(0x8a6440), [0.3, 0.42, 0.6], 1.03));
   const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), W(0xc0643f)); bowl.position.set(0.3, 0.6, 0.6); bowl.rotation.x = Math.PI; g.add(bowl);
-  for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), W(0xfff3d6)); p.position.set(0.3 + (Math.random() - 0.5) * 0.18, 0.52 + Math.random() * 0.04, 0.6 + (Math.random() - 0.5) * 0.18); g.add(p); }
+  for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), W(0xfff3d6)); p.userData.corn = 1; p.position.set(0.3 + (Math.random() - 0.5) * 0.18, 0.52 + Math.random() * 0.04, 0.6 + (Math.random() - 0.5) * 0.18); g.add(p); }
   // תמונה של הסירה על הקיר: עדיין שלד
   const frT = canvasTex(256, 192, (x) => { x.fillStyle = '#f3e9d4'; x.fillRect(0, 0, 256, 192); x.strokeStyle = '#5a4030'; x.lineWidth = 4; for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(40 + i * 30, 70, 40, 0.2, Math.PI - 0.2); x.stroke(); } x.fillStyle = '#5a4030'; x.fillRect(30, 108, 200, 8); });
   const fr = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.45), new THREE.MeshBasicMaterial({ map: frT })); fr.position.set(1.6, 1.6, -2.9); g.add(fr);
-  return { g, tv: scr, tvl, bowl, seat: new THREE.Vector3(0.45, 1.05, 1.6), dadAt: new THREE.Vector3(-0.45, 0.2, 1.5), momAt: new THREE.Vector3(-0.95, 0.2, 1.5) };
+  // דלת החוצה, והבגד של אבא עוד תלוי לידה. חלון עם שקיעה
+  const door = new THREE.Group(); door.position.set(-2.9, 1.03, -0.8); door.rotation.y = Math.PI / 2; g.add(door);
+  door.add(box(1.15, 2.2, 0.04, W(0xf4ead8), [0, 0.05, -0.01]), box(0.95, 2.05, 0.07, W(0x5f7f8f), [0, 0, 0.02], 1.02), box(0.07, 0.05, 0.08, W(0xd8b25a), [0.36, -0.02, 0.08]));
+  const coat = new THREE.Group(); coat.position.set(-2.86, 1.45, 0.35); g.add(coat); coat.add(box(0.07, 0.04, 0.5, W(0x7b5b3f), [0, 0.42, 0]), box(0.12, 0.75, 0.42, W(0x6b5340), [0.05, 0, 0]), box(0.1, 0.6, 0.11, W(0x614a38), [0.06, 0.02, 0.26]), box(0.1, 0.6, 0.11, W(0x614a38), [0.06, 0.02, -0.26]));
+  const wT = canvasTex(128, 160, (x) => { const s = x.createLinearGradient(0, 0, 0, 160); s.addColorStop(0, '#e9a9a0'); s.addColorStop(0.6, '#ffd08a'); s.addColorStop(1, '#d98a5a'); x.fillStyle = s; x.fillRect(0, 0, 128, 160); x.fillStyle = '#fff1c8'; x.beginPath(); x.arc(70, 100, 14, 0, 7); x.fill(); });
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.3), new THREE.MeshBasicMaterial({ map: wT })); win.position.set(2.9, 1.55, -0.6); win.rotation.y = -Math.PI / 2; g.add(win);
+  g.add(box(0.08, 1.4, 0.07, W(0xf4ead8), [2.88, 1.55, -0.6]), box(0.08, 0.07, 1.3, W(0xf4ead8), [2.88, 1.55, -0.6]), box(0.14, 0.07, 1.4, W(0xf4ead8), [2.86, 0.88, -0.6]));
+  const base = [tvl.intensity, tvl.color.getHex()];
+  const morning = on => { win.visible = on; scr.material.color.setHex(on ? 0x20242a : 0x9fc4e8); tvl.color.setHex(on ? 0xffb878 : base[1]); tvl.intensity = on ? 5 : base[0]; tvl.position.set(on ? 2.0 : 0, on ? 1.6 : 1, on ? -0.6 : -1.8); bowl.visible = !on; g.children.forEach(o => { if (o.userData.corn) o.visible = !on; }); coat.visible = on; }; // הסלון ביום שאורי מתעורר בו, מול ערב הסרט
+  return { g, door, photo: fr, morning, tv: scr, tvl, bowl, seat: new THREE.Vector3(0.45, 1.05, 1.6), dadAt: new THREE.Vector3(-0.45, 0.2, 1.5), momAt: new THREE.Vector3(-0.95, 0.2, 1.5) };
 }
 
 // שלד הסירה: שדרה וצלעות, כמו שהייתה כשאורי היה בן 12

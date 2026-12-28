@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@400;500&family=Heebo:wght@300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <!-- v: להעלות בכל עדכון, כדי שהטלפון לא יערבב קבצים ישנים וחדשים -->
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./people.js": "./people.js?v=10", "./world.js": "./world.js?v=10", "./phone.js": "./phone.js?v=10", "./places.js": "./places.js?v=10", "./story.js": "./story.js?v=10", "./hands.js": "./hands.js?v=10", "./handmesh.js": "./handmesh.js?v=10", "./handcam.js": "./handcam.js?v=10" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./people.js": "./people.js?v=11", "./world.js": "./world.js?v=11", "./phone.js": "./phone.js?v=11", "./places.js": "./places.js?v=11", "./story.js": "./story.js?v=11", "./hands.js": "./hands.js?v=11", "./handmesh.js": "./handmesh.js?v=11", "./handcam.js": "./handcam.js?v=11" } }</script>
 </head>
 <body>
 <div id="overlay">
@@ -19,7 +19,7 @@
   <section id="intro">
     <p class="kicker">משחק קצר · כ־15 דקות · אתם אורי</p>
     <h1>משפט אחד,<br>משמעות גדולה</h1>
-    <p class="lead">אבא בנה סירה בחצר 19 שנה, והיא אף פעם לא נגעה במים.<br>לפני שבועיים הוא מת. עד מחר ב־8:00 צריך שורה אחת למצבה.</p>
+    <p class="lead">סיפור על אבא, בן וסירה שאף פעם לא נגעה במים.</p>
     <div class="how">
       <div><b>↔️</b><span id="how-look"></span><em>מסתכלים</em></div>
       <div><b>👣</b><span id="how-walk"></span><em>הולכים</em></div>
@@ -50,8 +50,9 @@
 <!-- דף לכתיבה באצבע (כשאין מצלמה) -->
 <section id="pad" hidden><p>כתבו את השורה למצבה, בכתב היד שלכם</p><canvas id="pad-c"></canvas><div><button id="pad-clear" class="pencil-btn small-btn">לנקות</button><button id="pad-done" class="pencil-btn small-btn">לשלוח למאיר</button></div></section>
 <div id="grain"></div>
+<div id="lids"><i></i><i></i></div>
 <div id="fade"><p id="cap"></p><p id="narr"></p></div>
 <canvas id="c"></canvas>
-<script type="module" src="main.js?v=10"></script>
+<script type="module" src="main.js?v=11"></script>
 </body>
 </html>
