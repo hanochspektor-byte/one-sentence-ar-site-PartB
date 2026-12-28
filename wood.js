@@ -39,7 +39,7 @@ const FRAG_HEAD = `varying vec3 vG;varying vec4 vH;varying float vY;uniform samp
 `;
 // הצבע: עץ חשוף מתחת, צבע מעליו, ושחיקה בפינות
 const FRAG_COL = `
-  { vec3 gn=abs(normalize(cross(dFdx(vG),dFdy(vG)))+1e-6); bool endG=gn.x>max(gn.y,gn.z)*1.05; bool useZ=gn.y>gn.z;
+  { vec3 cr=cross(dFdx(vG)*32.,dFdy(vG)*32.); float cl=length(cr); vec3 gn=cl>1e-18?abs(cr/cl)+1e-6:vec3(1e-6,1.,1e-6); bool endG=gn.x>max(gn.y,gn.z)*1.05; bool useZ=gn.y>gn.z;
     vec3 H=vH.xyz; float seed=vH.w; float across=useZ?vG.z:vG.y, hA=useZ?H.z:H.y; float bw=uBoard; bool boards=!endG&&hA<90.&&hA>bw*1.4&&bw>0.;
     vec2 uv=vec2(vG.x*1.15,across*2.6), uv0=uv; float bt=.5,gap=0.;
     if(boards){float n=floor(across/bw+.5+seed*3.),f=fract(across/bw+.5+seed*3.); float r=h11(n+seed*31.); uv+=vec2(r*7.3,h11(n*1.7+seed)*5.1); bt=r; float e=min(f,1.-f)*bw; float fw=fwidth(across)*.8+.0015; gap=1.-smoothstep(.0025,.0025+fw+.003,e); gH-=.004*(1.-smoothstep(0.,.012,e));
@@ -51,24 +51,26 @@ const FRAG_COL = `
     #ifdef GOUGE
       vec2 uq=endG?vG.yz*3.4:vec2(vG.x*3.4,across*3.0)+seed; float q=texture2D(tG,uq).a; gH+=q*.0065*uGouge; tone+=(q-.45)*.22;
     #endif
+    float smo=H.x>1000.?H.y:0.; tone=mix(tone,.56,smo*.72);
     float edge=0.; if(H.x<90.){ vec3 d=H-abs(vG); float m=endG?min(d.y,d.z):useZ?min(d.x,d.y*0.+d.z):min(d.x,d.y); if(!endG&&useZ)m=min(d.x,d.z); float mh=min(H.x,min(H.y,H.z)); float b=clamp(mh*.55,.0025,.013); m+=(T.b-.5)*b*.7; float x=clamp(m/b,0.,1.); gH-=b*.55*(1.-x)*(1.-x); edge=1.-smoothstep(.2,1.5,m/b); }
     vec3 light=vec3(.60,.365,.165), deep=vec3(.26,.125,.045); vec3 bare=mix(deep,light,clamp(tone*1.05+.08,0.,1.))*(.86+.3*bt);
-    float fade=1.-smoothstep(.004,.03,max(fwidth(uv0.x),fwidth(uv0.y))); float worn=smoothstep(.70,.80,T.b*(boards?.93:1.)+edge*.26+(1.-tone)*.04)*mix(.25,1.,fade); worn=max(worn,edge*.42); float paint=uPaint*(1.-worn*.88);
+    float fade=1.-smoothstep(.004,.03,max(fwidth(uv0.x),fwidth(uv0.y))); float worn=smoothstep(.70,.80,T.b*(boards?.93:1.)+edge*.26+(1.-tone)*.04)*mix(.25,1.,fade); worn=max(worn,edge*.42)*(1.-smo); float paint=uPaint*(1.-worn*.88);
     vec3 col=diffuseColor.rgb*(.70+.44*tone)*(.90+.2*bt);
     gBare=1.-paint; diffuseColor.rgb=mix(bare*mix(vec3(1.),diffuseColor.rgb*1.6+.25,.35*(1.-step(.99,1.-uPaint))),col,paint); diffuseColor.rgb*=1.-gap*.72;
     float ao=mix(.62,1.,smoothstep(-.02,.42,vY)); if(gn.x+gn.y+gn.z>0.)diffuseColor.rgb*=uSat>0.?ao:1.;
   }`;
 const FRAG_NORM = `#include <normal_fragment_maps>
-  { float far=length(vViewPosition); float k=uBump*smoothstep(16.,2.5,far); if(k>.01){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec3 r1=cross(sy,normal),r2=cross(normal,sx); float det=dot(sx,r1); float hx=dFdx(gH)*k,hy=dFdy(gH)*k; vec3 gr=sign(det)*(hx*r1+hy*r2); float gl=length(gr),mx=abs(det)*1.1; if(gl>mx)gr*=mx/gl; normal=normalize(abs(det)*normal-gr); } }`;
+  { float far=length(vViewPosition); float k=uBump*smoothstep(16.,2.5,far); if(k>.01){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition); vec3 r1=cross(sy,normal),r2=cross(normal,sx); float det=dot(sx,r1); if(abs(det)>1e-14){ float hx=dFdx(gH)*k,hy=dFdy(gH)*k; vec3 gr=sign(det)*(hx*r1+hy*r2); float gl=length(gr),mx=abs(det)*1.1; if(gl>mx)gr*=mx/gl; vec3 nn=abs(det)*normal-gr; float nl=length(nn); if(nl>1e-16)normal=nn/nl; } } }`;
 
 // color = הצבע שמעל העץ. paint 0 = עץ חשוף. gouge = סימני מפסלת (לדברים מגולפים). board = רוחב לוח בדברים גדולים
-export function wood(color = 0xffffff, { paint = 0.94, gouge = 0, board = 0.21, ground = false, ...extra } = {}) {
+export function wood(color = 0xffffff, { paint = 0.94, gouge = 0, board = 0.21, ground = false, fill = null, ...extra } = {}) {
   const lite = woodCfg.lite; if (lite) { gouge = 0; delete extra.roughness; delete extra.metalness; }
   const m = lite ? new THREE.MeshLambertMaterial({ color, ...extra }) : new THREE.MeshStandardMaterial({ color, roughness: 0.74, metalness: 0, ...extra }); if (extra.flatShading === undefined) m.flatShading = false;
   const U = { uPaint: { value: paint }, uGouge: { value: gouge }, uBoard: { value: board }, uSat: { value: ground ? 0 : 1 } }; m.userData.wood = U; if (gouge) m.defines = { ...(m.defines || {}), GOUGE: 1 };
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U, woodU); sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', VERT);
-    sh.fragmentShader = (lite ? '#define LITEWOOD\n' : '') + FRAG_HEAD + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + FRAG_COL).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,roughnessFactor*.74,gBare);').replace('#include <normal_fragment_maps>', FRAG_NORM); };
-  m.customProgramCacheKey = () => 'wood' + (gouge ? 1 : 0) + (lite ? 'l' : ''); return m;
+    sh.fragmentShader = (lite ? '#define LITEWOOD\n' : '') + FRAG_HEAD + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + FRAG_COL).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,roughnessFactor*.74,gBare);').replace('#include <normal_fragment_maps>', FRAG_NORM);
+    if (fill) { sh.uniforms.uFill = fill; sh.fragmentShader = 'uniform vec4 uFill;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*(uFill.w+uFill.rgb*rim*rim*rim*smoothstep(-.35,.6,normal.y)); }'); } };
+  m.customProgramCacheKey = () => 'wood' + (gouge ? 1 : 0) + (lite ? 'l' : '') + (fill ? 'f' : ''); return m;
 }
 
 // אופה לכל גוף את כיוון הסיב (לאורך הציר הארוך) ואת המידות, במטרים

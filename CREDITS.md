@@ -8,3 +8,5 @@
 | רהיטים, מסעדה ורחוב (`assets/home.glb`, `table.glb`, `street.glb`) | Kay Lousberg (KayKit): Furniture Bits, Restaurant Bits, City Builder Bits | CC0 |
 
 הטבע, הדמויות, הקופסה, הים, השמיים ומרקם העץ נוצרים בקוד המשחק (`wood.js`, `craft.js`, `people.js`, `reality.js`), בלי נכסים חיצוניים. תמונת הפתיחה (`assets/title.webp`) היא צילום מסך מתוך המשחק.
+
+הדמויות, החולצות וחגורת ההצלה (`assets/people.glb`) פוסלו בקוד של הפרויקט (`tools/sculpt` במאגר הקוד), בלי מודלים של אחרים.

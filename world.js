@@ -47,7 +47,7 @@ export function buildWorld(scene) {
   // ---------- קרקע ----------
   const dirt = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#9b7f5f'; x.fillRect(0, 0, w, h); for (let i = 0; i < 3500; i++) { const g = Math.random() < 0.35; x.fillStyle = g ? `rgba(${90 + Math.random() * 30},${120 + Math.random() * 30},${60},0.5)` : `rgba(${130 + Math.random() * 50},${105 + Math.random() * 30},${75},0.45)`; x.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 2 + Math.random() * 6); } }, [5, 5]);
   const yard = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), new THREE.MeshLambertMaterial({ color: 0xffe2c4, map: dirt })); yard.rotation.x = -Math.PI / 2; yard.position.set(0, 0, -4.3); Y.add(yard);
-  const asph = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshLambertMaterial({ color: 0x6d625e })); asph.rotation.x = -Math.PI / 2; asph.position.y = -0.02; Y.add(asph);
+  const asph = new THREE.Mesh(new THREE.PlaneGeometry(300, 300, 24, 24), new THREE.MeshLambertMaterial({ color: 0x6d625e })); asph.rotation.x = -Math.PI / 2; asph.position.y = -0.02; Y.add(asph);
   // שביל בטון מהמדרגות לסירה
   const tileM = toon(0xbdb3a3);
   for (let i = 0; i < 5; i++) Y.add(box(0.7, 0.03, 0.5, tileM, [0.1 * Math.sin(i), 0.015, -0.6 - i * 0.65]));
