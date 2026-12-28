@@ -33,7 +33,7 @@ export function buildWorkshop() {
   const block = new THREE.Group(); block.add(box(0.15, 0.05, 0.08, W(0x8a6440), [0, 0, 0], 1.06), box(0.09, 0.006, 0.06, W(0x222018), [0, 0.028, 0])); block.position.set(0.7, 0.98, -1.25); g.add(block);
   // דלת פתוחה עם אור ערב
   const door = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.1), new THREE.MeshBasicMaterial({ color: 0xffb98a })); door.position.set(-2, 1.05, 2.89); door.rotation.y = Math.PI; g.add(door);
-  return { g, plank, block, door, spot: new THREE.Vector3(0.3, 1.62, 0.6), yosefAt: new THREE.Vector3(0.6, 0, -2.1) };
+  return { g, plank, block, door, spot: new THREE.Vector3(0.3, 1.74, 0.6), yosefAt: new THREE.Vector3(0.6, 0, -2.1) };
 }
 
 // ---------- החוף, המסעדה של נדב, והמעגן ----------
@@ -66,8 +66,8 @@ export function buildBeach() {
   // סלעים ודקלים
   for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3 + Math.random() * 0.4, 0), W(0x8f8a80)); r.position.set(4 + Math.random() * 3, 0.1, -12 + Math.random() * 24); g.add(r); }
   return { g, sea, napkin, stand,
-    table: new THREE.Vector3(13.0, 1.25, 0.2), nadavAt: new THREE.Vector3(12.6, 0.2, -2.1),
-    shore: new THREE.Vector3(7.2, 1.62, 1.5), water: new THREE.Vector3(3.2, 0, 1.5) };
+    table: new THREE.Vector3(13.0, 1.38, 0.2), nadavAt: new THREE.Vector3(12.6, 0.2, -2.1),
+    shore: new THREE.Vector3(7.2, 1.74, 1.5), water: new THREE.Vector3(3.2, 0, 1.5) };
 }
 export function waves(sea, t) { const p = sea.geometry.attributes.position, b = sea.userData.base; for (let i = 0; i < p.count; i++) { const x = b[i * 3], z = b[i * 3 + 2]; p.array[i * 3 + 1] = Math.sin(x * 0.35 + t * 1.3) * 0.025 + Math.sin(z * 0.5 + t * 0.9) * 0.015; } p.needsUpdate = true; }
 
@@ -99,7 +99,7 @@ export function buildCemetery() {
   engrave('');
   // זרים ואבנים קטנות על המצבה
   for (let i = 0; i < 5; i++) g.add(box(0.06, 0.05, 0.06, W(0x9a958a), [-0.3 + i * 0.15, 0.43, -5.5]));
-  return { g, engrave, stoneAt: new THREE.Vector3(0, 0, -6.2), spot: new THREE.Vector3(0, 1.62, -4.4) };
+  return { g, engrave, stoneAt: new THREE.Vector3(0, 0, -6.2), spot: new THREE.Vector3(0, 1.74, -4.4) };
 }
 
 // ---------- משאית עם מנוף ----------

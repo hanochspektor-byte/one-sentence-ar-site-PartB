@@ -82,6 +82,7 @@ export function makePhone(camera) {
       if (this.up < 0.9) return null; const h = ray.intersectObject(screen)[0]; if (!h) return null;
       const py = (1 - h.uv.y) * SH; const b = this.buttons.find(b => py >= b.y0 && py <= b.y1); return b ? b.id : 'screen';
     },
+    screenH(cam) { return 0.146 / 0.215 / Math.tan(cam.fov * Math.PI / 360) / 2; }, // חצי גובה המסך של הטלפון, ביחידות מסך
     // עיגולי ההצבעה של הכפתורים, בעולם. מחזיר אובייקטים שאפשר לשאול איפה הם
     spots() {
       if (this.up < 0.9) return [];
