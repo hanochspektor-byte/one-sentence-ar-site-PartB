@@ -71,7 +71,7 @@ export function makePhone(camera) {
         const gw = SW * 0.8, gh = gw * 0.4, gx = (SW - gw) / 2, gy = 60 + (SH - 60 - gh) / 2 - 30; x.strokeStyle = '#fff4d6'; x.lineWidth = 3; x.setLineDash([10, 8]); x.strokeRect(gx, gy, gw, gh); x.setLineDash([]);
         x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, 70, SW, 66); x.fillStyle = '#fff'; x.font = '500 20px Heebo'; x.fillText('כתבו את השורה ביד על דף,', SW / 2, 98); x.fillText('והכניסו אותה למסגרת', SW / 2, 124);
         x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(0, 520, SW, 200); x.fillStyle = '#fff'; x.beginPath(); x.arc(SW / 2, 630, 40, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(SW / 2, 630, 50, 0, 7); x.stroke();
-        x.font = '500 18px Heebo'; x.fillText('או: לכתוב באצבע', SW / 2, 556);
+        x.font = '500 18px Heebo'; x.fillText('בלי צילום, באותיות דפוס', SW / 2, 556);
         this.buttons.push({ id: 'finger', y0: 530, y1: 572 }, { id: 'shoot', y0: 578, y1: 700 });
       }
       tex.needsUpdate = true;
@@ -81,6 +81,11 @@ export function makePhone(camera) {
     hit(ray) { // הקשה על המסך: איזה כפתור
       if (this.up < 0.9) return null; const h = ray.intersectObject(screen)[0]; if (!h) return null;
       const py = (1 - h.uv.y) * SH; const b = this.buttons.find(b => py >= b.y0 && py <= b.y1); return b ? b.id : 'screen';
+    },
+    // עיגולי ההצבעה של הכפתורים, בעולם. מחזיר אובייקטים שאפשר לשאול איפה הם
+    spots() {
+      if (this.up < 0.9) return [];
+      return this.buttons.map(b => { const o = (this._sp ??= {})[b.id] ??= Object.assign(new THREE.Object3D(), { btn: b.id }); if (!o.parent) screen.add(o); const wide = this.mode === 'choice'; o.position.set(((wide ? 34 : b.id === 'del' ? 48 : b.id === 'finger' ? 40 : SW / 2) / SW - 0.5) * 0.068, (0.5 - (b.y0 + b.y1) / 2 / SH) * 0.146, 0.001); o.half = (b.y1 - b.y0) / 2; return o; });
     },
     update(dt, t) {
       this.up += (this.target - this.up) * Math.min(1, dt * 4);
