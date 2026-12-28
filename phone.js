@@ -29,8 +29,9 @@ export function makePhone(camera) {
       const btn = (label, y, h, col = 'rgba(255,255,255,0.14)', id) => { x.fillStyle = col; x.beginPath(); x.roundRect(26, y, SW - 52, h, 22); x.fill(); x.strokeStyle = '#fff4d6'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#fff'; x.font = '500 25px Heebo'; wrapCenter(x, label, SW / 2, y + h / 2, SW - 90, 32); this.buttons.push({ id, y0: y, y1: y + h }); };
       if (this.mode === 'call') {
         x.font = '600 46px Heebo'; x.fillText(this.who, SW / 2, 220); x.font = '400 22px Heebo'; x.fillStyle = '#b9c3d6'; x.fillText(this.sub || 'שיחה נכנסת', SW / 2, 262);
-        x.fillStyle = '#2fa860'; x.beginPath(); x.arc(SW / 2, 560, 52, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '600 24px Heebo'; x.fillText('לענות', SW / 2, 568);
-        this.buttons.push({ id: 'answer', y0: 480, y1: 640 });
+        const cy = 500 - 150 * (this.slide || 0); x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = 6; x.lineCap = 'round'; for (let i = 0; i < 3; i++) { x.globalAlpha = (0.9 - i * 0.25) * (1 - (this.slide || 0)); x.beginPath(); x.moveTo(SW / 2 - 18, 420 - i * 24); x.lineTo(SW / 2, 404 - i * 24); x.lineTo(SW / 2 + 18, 420 - i * 24); x.stroke(); } x.globalAlpha = 1;
+        x.fillStyle = '#2fa860'; x.beginPath(); x.arc(SW / 2, cy, 52, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '600 24px Heebo'; x.fillText('לענות', SW / 2, cy + 8);
+        this.buttons.push({ id: 'answer', y0: 420, y1: 580 });
       } else if (this.mode === 'talk') {
         x.font = '600 40px Heebo'; x.fillText(this.who, SW / 2, 200); x.font = '400 22px Heebo'; x.fillStyle = '#9fe0b5'; x.fillText(this.sub || 'בשיחה', SW / 2, 240);
         x.fillStyle = 'rgba(159,224,181,0.7)'; for (let i = 0; i < 9; i++) { const h = 10 + Math.abs(Math.sin(i * 1.7 + (this.wave || 0))) * 50; x.fillRect(SW / 2 - 100 + i * 24, 380 - h / 2, 10, h); }
@@ -50,7 +51,8 @@ export function makePhone(camera) {
           for (const n of drafts.slice(-2)) {
             x.font = "700 54px 'Amatic SC', Heebo"; x.fillStyle = n.struck ? 'rgba(255,255,255,0.32)' : '#fff8e6';
             for (const l of wrap(x, n.text, SW - 90)) { x.fillText(l, SW - 22, y); if (n.struck) { const w = x.measureText(l).width; x.fillRect(SW - 22 - w, y - 16, w, 4); } y += 58; }
-            if (!n.struck && this.mode === 'notes' && n.deletable) { x.strokeStyle = '#fff4d6'; x.lineWidth = 3; x.beginPath(); x.arc(48, y - 58, 26, 0, 7); x.stroke(); x.fillStyle = '#fff4d6'; x.textAlign = 'center'; x.font = '600 28px Heebo'; x.fillText('✕', 48, y - 48); x.textAlign = 'right'; this.buttons.push({ id: 'del', y0: y - 100, y1: y - 10 }); }
+            if (n.scrib && this.mode === 'notes') { x.save(); x.strokeStyle = '#ffd98a'; x.lineWidth = 7; x.lineCap = x.lineJoin = 'round'; x.globalAlpha = n.struck ? 0.5 : 0.95; x.beginPath(); const N = Math.ceil(26 * n.scrib); for (let i = 0; i <= N; i++) x.lineTo(SW - 26 - i * 9.5, y - 58 + (i % 2 ? 24 : -40) + Math.sin(i * 5) * 7); x.stroke(); x.restore(); }
+            this.draftY = y - 70;
             y += 8;
           }
         }
@@ -82,6 +84,7 @@ export function makePhone(camera) {
       if (this.up < 0.9) return null; const h = ray.intersectObject(screen)[0]; if (!h) return null;
       const py = (1 - h.uv.y) * SH; const b = this.buttons.find(b => py >= b.y0 && py <= b.y1); return b ? b.id : 'screen';
     },
+    at(k) { const o = (this._at ??= {})[k] ??= new THREE.Object3D(); screen.add(o); o.position.set(0, (0.5 - (k === 'draft' ? this.draftY || 400 : 500) / SH) * 0.146, 0.001); return o; },
     screenH(cam) { return 0.146 / 0.215 / Math.tan(cam.fov * Math.PI / 360) / 2; }, // חצי גובה המסך של הטלפון, ביחידות מסך
     // עיגולי ההצבעה של הכפתורים, בעולם. מחזיר אובייקטים שאפשר לשאול איפה הם
     spots() {

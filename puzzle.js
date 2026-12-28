@@ -15,14 +15,16 @@ export function buildChest() {
   const g = new THREE.Group(), wood = toon(0x8a5a36), dark = toon(0x4a3222), brass = toon(0xd8b25a, { metalness: 0.4, roughness: 0.45 });
   g.add(box(1.0, 0.5, 0.5, wood, [0, 0.27, 0]), box(1.04, 0.05, 0.54, dark, [0, 0.03, 0])); [-0.42, 0.42].forEach(x => g.add(box(0.05, 0.52, 0.53, dark, [x, 0.27, 0])));
   const lid = new THREE.Group(); lid.position.set(0, 0.53, -0.26); g.add(lid); lid.add(box(1.04, 0.09, 0.56, wood, [0, 0.04, 0.27]), box(0.05, 0.1, 0.57, dark, [-0.42, 0.045, 0.27]), box(0.05, 0.1, 0.57, dark, [0.42, 0.045, 0.27]));
-  const digits = CODE.map(() => 1), dials = CODE.map(([k], i) => {
+  const digits = CODE.map(() => 0), dials = CODE.map(([k], i) => {
     const x = (i - 1) * 0.29;
     const pic = canvasTex(128, 128, c => { c.fillStyle = '#d9b483'; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#33271d'; c.lineWidth = 7; c.lineJoin = c.lineCap = 'round'; ICON[k](c); });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshLambertMaterial({ map: pic })); p.position.set(x, 0.41, 0.262); g.add(p);
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.05, 24), brass); drum.rotation.x = Math.PI / 2; drum.position.set(x, 0.17, 0.275); g.add(drum);
     const f = new THREE.Mesh(new THREE.CircleGeometry(0.092, 28), new THREE.MeshLambertMaterial({ map: tex })); f.position.set(x, 0.17, 0.302); g.add(f);
-    const draw = () => { const c = cv.getContext('2d'); c.fillStyle = '#f4e8cc'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#33271d'; c.font = '700 92px Heebo'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(digits[i], 64, 70); tex.needsUpdate = true; }; draw();
+    let was = ''; // ghost = המספר שהיד מראה עכשיו, k = כמה ממנו כבר "ננעל", lit = הגלגל שמחכה למספר
+    const draw = (ghost = 0, k = 0, lit = false, kept = false) => { const key = [digits[i], ghost, Math.round(k * 24), lit, kept].join(); if (key === was) return; was = key; const c = cv.getContext('2d'); c.fillStyle = lit ? '#fff3c9' : kept ? '#cfe3b4' : '#f4e8cc'; c.fillRect(0, 0, 128, 128); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 92px Heebo';
+      const n = lit && ghost ? ghost : digits[i]; c.fillStyle = lit && ghost ? '#c0762a' : '#33271d'; if (n) c.fillText(n, 64, 70); else { c.fillStyle = lit ? '#d99a4e' : 'rgba(51,39,29,.25)'; c.beginPath(); c.arc(64, 64, 9, 0, 7); c.fill(); } if (lit && k > 0) { c.strokeStyle = '#e08a2c'; c.lineWidth = 13; c.beginPath(); c.arc(64, 64, 54, -Math.PI / 2, -Math.PI / 2 + k * 6.283); c.stroke(); } tex.needsUpdate = true; }; draw();
     return { f, drum, draw };
   });
   // בפנים: הפחית הכחולה, מברשת, וקרש עם משפט
@@ -30,6 +32,9 @@ export function buildChest() {
   const can = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 20), toon(0xc9ccd0, { metalness: 0.4, roughness: 0.5 })); can.position.set(-0.24, 0.5, 0.02); const paint = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.01, 20), toon(0x2f6fb4, { roughness: 0.3 })); paint.position.set(-0.24, 0.601, 0.02);
   inside.add(can, paint, box(0.05, 0.03, 0.2, toon(0xb98a55), [-0.02, 0.54, 0.02]), box(0.06, 0.035, 0.08, toon(0x2f6fb4), [-0.02, 0.54, 0.15])); const gl = glow('rgba(255,214,130,', 1.3); gl.position.set(0, 0.7, 0); inside.add(gl);
   const C = { g, dials, open: false, at: new THREE.Vector3(),
+    kept: [false, false, false], set(i, n) { digits[i] = n; dials[i].drum.rotation.y += 0.7; dials[i].draw(); }, right: () => digits.every((d, k) => d === CODE[k][1]),
+    focus(i, n, k, t) { dials.forEach((d, j) => { d.draw(j === i ? n : 0, j === i ? k : 0, j === i, C.kept[j]); d.drum.scale.setScalar(j === i ? 1.06 + 0.05 * Math.sin(t * 4) : 1); }); },
+    clear(keep) { digits.forEach((d, i) => { if (keep && d === CODE[i][1]) C.kept[i] = true; else if (!C.kept[i]) digits[i] = 0; dials[i].draw(); }); }, // אחרי שני ניסיונות, מה שנכון נשאר
     digits, turn(i) { digits[i] = digits[i] % 5 + 1; dials[i].draw(); dials[i].drum.rotation.y += 0.7; return digits.every((d, k) => d === CODE[k][1]); },
     swing(e) { lid.rotation.x = -1.9 * e; inside.visible = e > 0.05; gl.material.opacity = 0.7 * e; } };
   return C;

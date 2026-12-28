@@ -2,16 +2,16 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-JohcH1rWm3YkgItE5uw1ny/qt2r9udk5438kSF7ldWM='; worker-src 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-bszCA+IXSgfnRP2788NDu7bPvVGMki4dyq+klo3FezQ='; worker-src 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1c2230">
 <title>משפט אחד, משמעות גדולה · פרוטוטייפ AR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@400;500&family=Heebo:wght@300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <!-- v: להעלות בכל עדכון, כדי שהטלפון לא יערבב קבצים ישנים וחדשים -->
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./people.js": "./people.js?v=17", "./world.js": "./world.js?v=17", "./phone.js": "./phone.js?v=17", "./places.js": "./places.js?v=17", "./story.js": "./story.js?v=17", "./hands.js": "./hands.js?v=17", "./handmesh.js": "./handmesh.js?v=17", "./handcam.js": "./handcam.js?v=17", "./assets.js": "./assets.js?v=17", "./traces.js": "./traces.js?v=17", "./puzzle.js": "./puzzle.js?v=17" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "./xr.js": "./xr.js?v=18", "./people.js": "./people.js?v=18", "./world.js": "./world.js?v=18", "./phone.js": "./phone.js?v=18", "./places.js": "./places.js?v=18", "./story.js": "./story.js?v=18", "./hands.js": "./hands.js?v=18", "./handmesh.js": "./handmesh.js?v=18", "./handcam.js": "./handcam.js?v=18", "./assets.js": "./assets.js?v=18", "./traces.js": "./traces.js?v=18", "./puzzle.js": "./puzzle.js?v=18" } }</script>
 </head>
 <body>
 <div id="overlay">
@@ -21,13 +21,13 @@
     <p class="kicker">משחק קצר · כ־15 דקות · אתם אורי</p>
     <h1>משפט אחד,<br>משמעות גדולה</h1>
     <p class="lead">סיפור על אבא, בן וסירה שאף פעם לא נגעה במים.</p>
-    <div class="how">
-      <div><b>↔️</b><span id="how-look"></span><em>מסתכלים</em></div>
-      <div><b>👣</b><span id="how-walk"></span><em>הולכים</em></div>
-      <div><b>👉</b><span>מצביעים על עיגול ומחכים שיתמלא</span><em>נוגעים</em></div>
-    </div>
+    <p class="hold">המכשיר ביד אחת. היד השנייה מאחוריו, בתוך המשחק.</p>
     <p id="crash" class="small dim" hidden></p>
-    <button id="start" class="pencil-btn">להתחיל</button>
+    <h2 class="ask">יש לכם מקום לזוז?</h2>
+    <div class="modes">
+      <button id="start-room"><b>👣 כן, יש מקום</b><span>בערך 2 על 2 מטר, רצפה פנויה.<br>הולכים בחדר, וזזים במשחק.</span></button>
+      <button id="start"><b>🪑 לא, במקום אחד</b><span>מסתובבים במקום.<br>מצביעים על הרצפה כדי ללכת.</span></button>
+    </div>
     <p class="small dim">מומלץ עם אוזניות. המצלמה משמשת רק לזיהוי היד, ושום תמונה לא נשלחת.</p>
   </section>
   <!-- חיצים לכיוון מטרות מחוץ למסך -->
@@ -58,6 +58,6 @@
 <div id="lids"><i></i><i></i></div>
 <div id="fade"><p id="cap"></p><p id="narr"></p></div>
 <canvas id="c"></canvas>
-<script type="module" src="main.js?v=17"></script>
+<script type="module" src="main.js?v=18"></script>
 </body>
 </html>

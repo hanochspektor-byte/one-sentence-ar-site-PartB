@@ -118,10 +118,10 @@ body.memory #grain{opacity:.18}
 #aim.on{opacity:1;transform:scale(1)}
 
 /* עיגולי אינטרקציה: בכל דבר שאפשר לגעת בו. מצביעים, מחכים שיתמלא, והעולם מגיב */
-#spots i{--k:0;--s:78px;position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;opacity:0;transition:opacity .25s,transform .18s cubic-bezier(.3,1.6,.5,1);
+#spots i{--k:0;--s:62px;position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;opacity:0;transition:opacity .25s,transform .18s cubic-bezier(.3,1.6,.5,1);
   background:radial-gradient(circle,#fff6de 0 9%,rgba(255,246,222,.16) 10% 60%,transparent 61%),conic-gradient(#ffb84d calc(var(--k)*1turn),rgba(255,248,230,.75) 0);
   -webkit-mask:radial-gradient(circle closest-side,#000 0 62%,transparent 63% 80%,#000 82% 98%,transparent 100%);mask:radial-gradient(circle closest-side,#000 0 62%,transparent 63% 80%,#000 82% 98%,transparent 100%)}
-#spots i.on{opacity:1;animation:spot 1.5s ease-in-out infinite}#spots i.small{--s:48px}#spots i.hot{animation:none;transform:scale(1.3)}
+#spots i.on{opacity:.72;animation:spot 1.5s ease-in-out infinite}#spots i.small{--s:48px}#spots i.hot{opacity:1;animation:none;transform:scale(1.3)}
 @keyframes spot{50%{transform:scale(1.12)}}
 #hint.up{bottom:auto;top:34%}
 
@@ -135,10 +135,10 @@ body.dream #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(255,246,
 
 /* המשחק: סירה שנבנית צלע אחרי צלע, ומה עושים עכשיו */
 #hud{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .6s;background:rgba(24,20,18,.55);border-radius:16px;padding:7px 14px 7px 10px;max-width:calc(100vw - 28px)}
-#hud.on{opacity:1}#hud-boat{display:flex;align-items:center;gap:6px}#hud-boat svg{width:84px;display:block}#hud-boat b{font-size:17px;color:#ffe2ad}
+#hud.on{opacity:1}#hud-boat{flex:none;display:flex;align-items:center;gap:6px}#hud-boat svg{width:84px;display:block}#hud-boat b{font-size:17px;color:#ffe2ad}
 #hud path{fill:none;stroke:rgba(255,244,214,.25);stroke-width:3;stroke-linecap:round}#hud .hull{stroke:#fff4d6;stroke-width:2.5}#hud .on{stroke:#ffb84d}
 #hud-goal{font-size:clamp(15px,2vw,18px);font-weight:500;color:#fff4e0}
-#hud-boat.pop{animation:popb .9s cubic-bezier(.3,1.7,.5,1)}@keyframes popb{30%{transform:scale(1.45)}}
+#hud-boat.pop{animation:popb .9s cubic-bezier(.3,1.7,.5,1)}@keyframes popb{30%{transform:scale(1.18)}}
 #mission{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.94);width:min(86vw,620px);text-align:center;background:rgba(24,20,18,.82);border:2px solid #ffb84d;border-radius:20px;padding:20px 26px;opacity:0;transition:.5s}
 #mission.on{opacity:1;transform:translate(-50%,-50%)}#mission b{font-size:18px;color:#ffb84d}#mission p{font-family:var(--serif);font-size:clamp(21px,3vw,28px);line-height:1.45;margin:.35em 0 0}
 #outro-stats{display:flex;flex-direction:column;gap:4px;margin:0 0 16px;font-size:16px}#outro-stats b{font-size:20px;color:#ffcf86}
@@ -152,3 +152,13 @@ body.dream #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(255,246,
 #skip button{font:600 16px Heebo,sans-serif;color:#fff;background:rgba(20,18,16,.72);border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:10px 14px;touch-action:none;user-select:none;-webkit-user-select:none}
 #skip button.on{background:#c46a1c}#sk-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:70vh;overflow:auto}#sk-list[hidden]{display:none}#sk-list button{touch-action:auto;text-align:right}
 #spots i.ring{-webkit-mask:radial-gradient(circle closest-side,transparent 80%,#000 82% 98%,transparent 100%);mask:radial-gradient(circle closest-side,transparent 80%,#000 82% 98%,transparent 100%)}
+
+/* פתיחה: יש מקום לזוז? */
+.ask{margin:.2em 0 .5em}.hold{margin:0 0 .6em;font-size:16px;opacity:.85}
+.modes{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.modes button{font-family:var(--ui);color:var(--ink);background:rgba(255,255,255,.07);border:2px solid rgba(255,244,214,.55);border-radius:20px;padding:14px 20px 16px;width:min(80vw,270px);cursor:pointer}
+.modes b{display:block;font-size:21px;font-weight:600;margin-bottom:6px}.modes span{font-size:15px;line-height:1.45;opacity:.85}.modes button:active{transform:scale(.97)}.modes button:disabled{opacity:.5}
+@media (max-height:560px){#intro h1{font-size:30px}#intro .lead{margin-bottom:.4em}}
+/* מעקב AR: הציור על השכבה של ה־AR, והדף שקוף מעליה */
+html:has(body.xr),body.xr{background:transparent!important}body.xr #c{visibility:hidden}
+body.xr.memory #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(190,140,70,.14) 30%,rgba(255,236,200,.55) 100%)}

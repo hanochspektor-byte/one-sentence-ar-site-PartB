@@ -56,11 +56,11 @@ export function makeRealHand() {
   }
   function update(H, aspect, now, dt, pull) {
     const on = H.present && H.L; U.k.value += ((on ? 1 : 0) - U.k.value) * Math.min(1, dt * 14); mesh.visible = U.k.value > 0.02 && !!H.L; if (!mesh.visible) return;
-    if (!U.map.value) { const t = new THREE.VideoTexture(H.video); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; U.map.value = t; U.px.value.set(1 / (H.video.videoWidth || 640), 1 / (H.video.videoHeight || 480)); }
+    if (!U.map.value) { let t = H.video.tex; if (!t) { t = new THREE.VideoTexture(H.video); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } U.map.value = t; U.px.value.set(1 / (H.video.videoWidth || 640), 1 / (H.video.videoHeight || 480)); }
     const va = fit(H.video, aspect);
     if (on && H._n !== seen) { seen = H._n; drawMask(H.L, va); if (now - sampT > 300) { const c = sample(H.video, H.L); U.skin.value.lerp(c, sampT ? 0.35 : 1); sampT = now; } }
     U.shift.value.set((H.pu - H.cu), -(H.pv - H.cv));
     const o = map(H, 0.5, 0.5, H.pu, H.pv); U.off.value.set(o[0] + pull[0], o[1] + pull[1]); U.halfS.value.set(2 * ex * SIZE * (H.mirror ? -1 : 1), 2 * ey * SIZE);
   }
-  return { mesh, update, map, fit, tint: U.tint.value };
+  return { mesh, update, map, fit, reset() { U.map.value = null; mesh.visible = false; U.k.value = 0; }, tint: U.tint.value };
 }
