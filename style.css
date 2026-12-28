@@ -84,7 +84,7 @@ h2{font-family:var(--serif);font-weight:500;font-size:clamp(22px,4vw,34px);margi
 #outro-title{font-family:var(--serif);max-width:24em;line-height:1.35}
 #outro-body{font-size:clamp(14px,2vw,17px);opacity:.85}
 #reticle{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:rgba(255,244,214,.55);box-shadow:0 0 0 1px rgba(59,42,34,.35);transition:all .2s;display:none}
-body.started #reticle{display:block}
+body.started.test #reticle{display:block}
 #reticle.hot{width:30px;height:30px;margin:-15px 0 0 -15px;background:rgba(255,244,214,.12);border:2.5px solid #fff4d6;box-shadow:0 0 10px rgba(255,230,180,.6)}
 
 /* זיכרון: גוון ספיה ונייר מגורען */
@@ -146,3 +146,9 @@ body.dream #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(255,246,
 #outro-journey{list-style:none;margin:8px 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;max-width:760px;font-size:clamp(14px,2vw,17px)}
 #outro-journey i{font-style:normal;margin-inline-end:7px}#outro-journey .sum{flex-basis:100%;font-family:var(--serif);font-size:1.25em;color:#ffcf86;margin-top:4px}
 #outro-stats{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px 18px;font-size:14px;opacity:.9}#outro-stats b{font-size:15px}
+
+/* לבדיקות (?debug) */
+#skip{position:fixed;left:8px;top:34px;z-index:98;display:flex;flex-direction:column;gap:6px;align-items:flex-start;direction:rtl}
+#skip button{font:600 16px Heebo,sans-serif;color:#fff;background:rgba(20,18,16,.72);border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:10px 14px;touch-action:none;user-select:none;-webkit-user-select:none}
+#skip button.on{background:#c46a1c}#sk-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:70vh;overflow:auto}#sk-list[hidden]{display:none}#sk-list button{touch-action:auto;text-align:right}
+#spots i.ring{-webkit-mask:radial-gradient(circle closest-side,transparent 80%,#000 82% 98%,transparent 100%);mask:radial-gradient(circle closest-side,transparent 80%,#000 82% 98%,transparent 100%)}
