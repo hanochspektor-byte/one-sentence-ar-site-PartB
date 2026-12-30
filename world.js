@@ -150,9 +150,10 @@ export function buildWorld(scene) {
 }
 
 // ---------- הסירה של אבא ----------
-function plankTex() {
+function plankTex(paint) { // paint = הדופן מבחוץ: צבועה, כדי שהסירה לא תיבלע בעץ של הסככה
   return canvasTex(1024, 256, (x) => {
-    for (let i = 0; i < 9; i++) { x.fillStyle = `hsl(30,${45 + Math.random() * 10}%,${60 + Math.random() * 8}%)`; x.fillRect(0, i * 28.4, 1024, 28.4); x.fillStyle = 'rgba(70,40,20,0.5)'; x.fillRect(0, i * 28.4, 1024, 2); }
+    for (let i = 0; i < 9; i++) { x.fillStyle = paint ? `hsl(42,38%,${84 + Math.random() * 5}%)` : `hsl(30,${45 + Math.random() * 10}%,${60 + Math.random() * 8}%)`; x.fillRect(0, i * 28.4, 1024, 28.4); x.fillStyle = 'rgba(70,40,20,0.5)'; x.fillRect(0, i * 28.4, 1024, 2); }
+    if (paint) for (const y of [36, 198]) { x.fillStyle = '#a8392c'; x.fillRect(0, y, 1024, 22); } // פס אדום משני הצדדים
     x.strokeStyle = 'rgba(45,40,35,0.55)'; x.lineWidth = 2;
     for (let i = 0; i < 19; i++) { const xx = 300 + i * 9 + (i % 5 === 4 ? 6 : 0); x.beginPath(); if (i % 5 === 4) { x.moveTo(xx - 40, 150); x.lineTo(xx + 2, 128); } else { x.moveTo(xx, 152); x.lineTo(xx + 2, 128); } x.stroke(); }
   });
@@ -168,8 +169,9 @@ function makeBoat() {
   for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const boat = new THREE.Group(), body = new THREE.Group(); body.position.y = 0.24; boat.add(body);
-  const hull = new THREE.Mesh(g, toon(0xffffff, { map: plankTex(), side: THREE.DoubleSide })); body.add(hull);
-  const dark = toon(0x9c7348);
+  g.addGroup(0, idx.length, 0); g.addGroup(0, idx.length, 1); // אותה דופן פעמיים: מבחוץ צבועה, מבפנים עץ
+  const hull = new THREE.Mesh(g, [toon(0xffffff, { map: plankTex(true), side: THREE.BackSide }), toon(0xffffff, { map: plankTex(), side: THREE.FrontSide })]); body.add(hull);
+  const dark = toon(0x7a3326);
   [[0.2, 0.75], [-1.15, 0.6]].forEach(([x, w]) => body.add(box(0.22, 0.04, w, dark, [x, H - 0.1, 0], 1.04)));
   const rim = []; for (let i = 0; i <= NU; i++) { const k = i * (NV + 1); rim.push(new THREE.Vector3(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2])); }
   for (let i = NU; i >= 0; i--) { const k = i * (NV + 1) + NV; rim.push(new THREE.Vector3(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2])); }
