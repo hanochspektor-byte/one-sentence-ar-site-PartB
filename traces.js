@@ -30,7 +30,7 @@ export function yardTraces(W, S, prev) {
   if (S.yosef === 'pocket') at(TOKEN.pocket(), -0.42, 0.62, 0.72, 1.3, 0.5);
   if (S.mom === 'stay') { at(TOKEN.stay(), 1.7, 0.445, -0.5, 1.7, -0.6); at(TOKEN.stay(), 1.72, 0.53, -0.5, 1.5, -0.4); }
   if (S.mom === 'sail') { const v = add(G(), box(0.36, 0.42, 0.07, toon(0xf07a2a), [0, 0, 0]), box(0.05, 0.42, 0.08, toon(0xf6efe2), [-0.09, 0, 0]), box(0.05, 0.42, 0.08, toon(0xf6efe2), [0.09, 0, 0])); at(v, 1.82, 0.68, -0.66, 1, -0.6); } // חגורת הצלה על הכיסא
-  if (S.nadav === 'sold') { const c = card(0.5, 0.26, text('נמכר', '#ffffff', '#b8372c', 110)); c.rotation.set(0, 0, 0); at(c, 0.4, 0.62, -3.14); g.userData.sign = c; }
+  if (S.nadav === 'sold') { const c = card(0.5, 0.26, text('נמכר', '#ffffff', '#b8372c', 110)); c.rotation.set(0, 0, 0); at(c, 0.4, 0.62, -3.6); g.userData.sign = c; }
   if (S.dana === 'listen') { at(cyl(0.045, 0.04, 0.09, toon(0xe8e2d4), [0, 0, 0]), -0.1, 0.665, 0.74); at(cyl(0.045, 0.04, 0.09, toon(0x4f8f7f), [0, 0, 0]), -0.24, 0.665, 0.76); } // 2 כוסות תה
   if (S.dana === 'defend') at(cyl(0.045, 0.04, 0.09, toon(0xe8e2d4), [0, 0, 0]), -0.1, 0.665, 0.74);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); W.yard.add(g); return g;

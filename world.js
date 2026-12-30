@@ -75,6 +75,7 @@ export function buildWorld(scene) {
 
   // ---------- הסירה ----------
   W.boat = makeBoat(); W.boat.position.set(0, 0, -4.2); Y.add(W.boat);
+  W.shed = makeShed(); Y.add(W.shed);
   // מנורת עבודה של אבא
   const lamp = new THREE.Group(), wood = toon(0x6b4a33);
   lamp.add(box(0.06, 2.2, 0.06, wood, [0, 1.1, 0], 1.04), box(0.7, 0.05, 0.05, wood, [-0.33, 2.17, 0], 1.04));
@@ -88,7 +89,7 @@ export function buildWorld(scene) {
   [[-0.4, 1], [-0.4, -1], [0.4, 1], [0.4, -1]].forEach(([x, s]) => { const l = box(0.05, 0.7, 0.05, wood, [x, 0.33, 0.12 * s]); l.rotation.x = 0.2 * s; bench.add(l); });
   for (let i = 0; i < 3; i++) { const p = box(1.5, 0.03, 0.16, i % 2 ? w2 : wood, [0.2, 0.015 + i * 0.03, 0.5 + i * 0.05], 1.03); p.rotation.y = -0.1 + i * 0.08; bench.add(p); }
   bench.add(box(0.45, 0.2, 0.22, toon(0xb33a2c), [-0.8, 0.1, 0.35], 1.04));
-  bench.position.set(-2.7, 0, -5.4); bench.rotation.y = 0.3; Y.add(bench);
+  bench.position.set(-3.3, 0, -5.4); bench.rotation.y = 0.3; Y.add(bench);
 
   // ---------- עץ לימון, חבל כביסה עם החולצות של אבא ----------
   const tree = new THREE.Group();
@@ -173,12 +174,22 @@ function makeBoat() {
   const blockM = toon(0x9a9893);
   [[-0.85, -0.3], [-0.85, 0.3], [0.85, -0.3], [0.85, 0.3]].forEach(([x, z]) => boat.add(box(0.45, 0.24, 0.22, blockM, [x, 0.12, z], 1.04)));
   const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.28, depthWrite: false })); sh.scale.set(2, 0.8, 1); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; boat.add(sh);
-  // ברזנט כחול
-  const tg = new THREE.PlaneGeometry(L * 1.08, B * 1.6, 40, 20); tg.rotateX(-Math.PI / 2);
-  const p = tg.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.abs(z) / (B / 2), e = Math.abs(x) / (L / 2); let y = H + 0.07 + 0.02 * Math.sin(x * 5 + z * 9); if (d > 0.8) y -= (d - 0.8) * 1.1; if (e > 0.9) y -= (e - 0.9) * 1.6; p.setY(i, y); }
-  tg.computeVertexNormals(); tg.userData.base = p.array.slice();
-  const tm = new THREE.MeshStandardMaterial({ color: 0x2c66b8, roughness: 0.62, side: THREE.DoubleSide, transparent: true, bumpMap: canvasTex(256, 256, (x) => { x.fillStyle = '#777'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 64; i++) { x.fillStyle = i % 2 ? '#888' : '#666'; x.fillRect(0, i * 4, 256, 2); x.fillStyle = i % 2 ? 'rgba(160,160,160,.5)' : 'rgba(70,70,70,.5)'; x.fillRect(i * 4, 0, 2, 256); } }, [14, 9]), bumpScale: 1.2 }); tm.userData.raw = 1; const tarp = new THREE.Mesh(tg, tm); body.add(tarp);
-  boat.userData = { tarp, hull };
+  boat.userData = { hull };
   return boat;
+}
+
+// ---------- הסככה של אבא ----------
+// הסירה נעולה בפנים. שתי דלתות הזזה שנפתחות לצדדים, בלי גג (המנוף מרים מלמעלה). open(0..1)
+export const SHED = { w: 2.2, f: -2.75, b: -5.85 };
+function makeShed() {
+  const g = new THREE.Group(), { w, f, b } = SHED, H = 2.1, BH = 1.45, dark = toon(0x6b4a33), slat = [toon(0xb98b65), toon(0xa8784f)];
+  for (const x of [-w, w]) { for (let i = 0; i < 11; i++) g.add(box(0.07, H - 0.1, 0.2, slat[i % 3 ? 0 : 1], [x, (H - 0.1) / 2, f - 0.2 - i * 0.27])); for (const z of [f, b]) g.add(box(0.14, H + 0.1, 0.14, dark, [x, (H + 0.1) / 2, z], 1.03)); g.add(box(0.1, 0.1, f - b, dark, [x, H, (f + b) / 2])); }
+  for (let i = 0; i < 16; i++) g.add(box(0.2, BH, 0.07, slat[i % 3 ? 0 : 1], [-w + 0.2 + i * 0.267, BH / 2, b]));
+  g.add(box(2 * w, 0.09, 0.1, dark, [0, BH, b]), box(4 * w + 0.1, 0.1, 0.09, dark, [0, H + 0.08, f + 0.07])); // המסילה
+  const doors = [-1, 1].map(s => { const d = new THREE.Group(); d.position.set(s * w / 2, 0, f + 0.08);
+    for (let i = 0; i < 8; i++) d.add(box(0.26, H - 0.06, 0.05, slat[i % 3 ? 0 : 1], [(i - 3.5) * 0.272, H / 2, 0]));
+    d.add(box(w - 0.05, 0.11, 0.04, dark, [0, 0.3, 0.045]), box(w - 0.05, 0.11, 0.04, dark, [0, 1.82, 0.045])); g.add(d); return d; });
+  const handle = box(0.06, 0.34, 0.06, toon(0x2f6fb4), [-w / 2 + 0.14, 0.62, 0.09]); doors[1].add(handle); // כחול: נוגעים
+  g.userData = { doors, handle, k: 0, open(k) { this.k = k; doors.forEach((d, i) => (d.position.x = (i ? 1 : -1) * w * (0.5 + k * 0.75))); } };
+  return g;
 }
