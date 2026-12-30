@@ -12,7 +12,7 @@ function card(key, id, i) {
   const play = btn('לשמוע את שלי', () => new Audio(URL.createObjectURL(recs.get(id).blob)).play()); play.disabled = !recs.has(id);
   const rec = btn(recs.has(id) ? 'להקליט שוב' : 'להקליט', async () => {
     if (active) { const mine = active.id === id; active.stop(); if (mine) return; }
-    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); } catch (e) { alert('אין גישה למיקרופון. לאשר בדפדפן ולנסות שוב.'); return; }
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { alert('אין גישה למיקרופון. לאשר בדפדפן ולנסות שוב.'); return; }
     const m = new MediaRecorder(stream), parts = []; m.ondataavailable = e => parts.push(e.data);
     m.onstop = () => { stream.getTracks().forEach(t => t.stop()); const v = { key, blob: new Blob(parts, { type: m.mimeType }) }; recs.set(id, v); try { store('readwrite').put(v, id); } catch (e) { } rec.textContent = 'להקליט שוב'; rec.className = ''; play.disabled = false; $('save').disabled = false; };
     m.start(); rec.textContent = 'לעצור'; rec.className = 'on'; active = { id, stop: () => { active = null; m.stop(); } };
