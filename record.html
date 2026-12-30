@@ -4,14 +4,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self' blob:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>הקלטת המשפטים</title>
+<title>חדר ההקלטה</title>
 <style>body{font:17px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;background:#f3eee4;color:#2b201b}
 .l{background:#fffdf7;border:2px solid #3b2a22;border-radius:14px;padding:12px;margin:12px 0}.l b{color:#2f6fb4}
 button{font:inherit;border:2px solid #3b2a22;border-radius:30px;background:#fff;padding:6px 16px;margin:4px 0 0 6px}
-button.on{background:#b8372c;color:#fff}button:disabled{opacity:.4}#save{font-size:20px;background:#2f9e5b;color:#fff;width:100%;padding:12px}</style>
-<h2>הקלטת המשפטים</h2>
-<p>לכל משפט: ללחוץ "להקליט", לדבר, וללחוץ "לעצור". לדבר כמו שהדמות צריכה להישמע, בחדר שקט. ההקלטות נשארות במכשיר הזה עד שתוריד את הקובץ.</p>
+button.on{background:#b8372c;color:#fff}button:disabled{opacity:.4}#save{font-size:20px;background:#2f9e5b;color:#fff;width:100%;padding:12px}
+#bar{position:sticky;top:0;background:#f3eee4;padding:8px 0;border-bottom:2px solid #3b2a22;z-index:1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+h3{margin:22px 0 4px;color:#2f6fb4}.l label{display:block;margin-top:8px}input{width:18px;height:18px;vertical-align:middle;accent-color:#2f9e5b}
+.l.good{opacity:.55;background:#e8f3e4}.l.has{border-color:#2f9e5b;border-width:3px}#list.left .l.good,#list.left .l.has:not(.now){display:none}
+</style>
+<h2>חדר ההקלטה</h2>
+<p>לכל משפט: או לסמן "הקול במשחק טוב", או ללחוץ "להקליט", לדבר, וללחוץ "לעצור". לדבר כמו שהדמות צריכה להישמע, בחדר שקט, ועדיף עם מיקרופון. אפשר לעצור באמצע ולחזור: הכול נשמר בדפדפן הזה.</p>
+<p>בסוף להוריד את הקובץ ולהעלות אותו לשיחה.</p>
+<div id="bar"><b id="count"></b><label><input type="checkbox" id="left"> להציג רק מה שנשאר</label></div>
 <div id="list"></div>
 <button id="save" disabled>להוריד קובץ אחד</button>
-<p><a href="record.html?all">כל המשפטים</a> (רק אחרי שהניסיון מצליח)</p>
-<script src="record.js"></script>
+<script src="record.js?v=2"></script>
