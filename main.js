@@ -247,7 +247,7 @@ const tapOrTime = ms => Promise.race([sleep(ms), new Promise(r => (waitTap = r))
 
 // ---------- קולות ----------
 // כל משפט מוקלט מראש (vo/*.mp3, הרשימה ב־vo/list.json לפי דובר|טקסט). אין הקלטה? הבועה מוצגת לפי זמן קריאה
-let VO = {}; fetch('./vo/list.json?v=23').then(r => r.json()).then(j => { VO = j; }).catch(() => { });
+let VO = {}; fetch('./vo/list.json?v=24').then(r => r.json()).then(j => { VO = j; }).catch(() => { });
 const VOICE = { momYoung: 'mom', danaPast: 'dana' }, WHO = { 'מאיר': 'meir', 'דנה': 'dana', 'אמא': 'mom', 'נדב': 'nadav' }, voBuf = new Map();
 const voRaw = new Map(); // כל ההקלטות יורדות ברקע מיד בהתחלה, כדי שאף משפט לא יישאר בלי קול
 async function voPrefetch() { const all = Object.values(VO).map(v => v[0]); const next = async () => { while (all.length) { const f = all.shift(); if (!voRaw.has(f)) try { voRaw.set(f, await (await fetch(`./vo/${f}.mp3`)).arrayBuffer()); } catch (e) { } } }; await Promise.all([next(), next(), next()]); }
@@ -693,12 +693,13 @@ async function pickVisit() {
 const VISIT = {
   // אמא: לוקחים מהחבל את החולצות של אבא ונותנים לה. חגורת הצלה מונחת על הכיסא
   async mom() {
-    setPlace('yard'); setTime(S.met.length === 1 ? 'dusk' : 'evening'); lampK = 2.2; rig.position.set(1.2, 1.74, -0.7);
-    const mom = person('mom', new THREE.Vector3(2.7, 0, -1.6)); face(mom, rig.position);
-    const vest = new THREE.Group(); vest.add(makeProp('vest')); vest.position.set(1.6, 1.2, -2.2); vest.rotation.y = 0.2; W.yard.add(vest);
-    const col = [0x6b8fb5, 0xd9d2c0, 0x8a6a4c, 0x4f6f5a], pile = new THREE.Group(), line = col.map((c, i) => { const m = makeProp('shirt', c); m.position.set(1.95 + i * 0.5, 1.42, -2.5); W.yard.add(m); return m; });
-    const rope = box(2.3, 0.012, 0.012, new THREE.MeshLambertMaterial({ color: 0xe8dcc0 }), [2.7, 1.655, -2.5]); W.yard.add(rope); pile.position.set(0, 1.05, 0.34); mom.add(pile);
-    vest.visible = false; aim(new THREE.Vector3(2.4, 1.3, -2.2)); await unfade();
+    setPlace('yard'); setTime(S.met.length === 1 ? 'dusk' : 'evening'); lampK = 2.2; rig.position.set(3.2, 1.74, -3.9);
+    const mom = person('mom', new THREE.Vector3(5.5, 0, -2.45)); face(mom, rig.position);
+    const vest = new THREE.Group(); vest.add(makeProp('vest')); vest.position.set(6.2, 1.15, -5.3); vest.rotation.y = -Math.PI / 2 + 0.25; W.yard.add(vest);
+    const col = [0x6b8fb5, 0xd9d2c0, 0x8a6a4c, 0x4f6f5a], pile = new THREE.Group(), line = col.map((c, i) => { const m = makeProp('shirt', c); m.position.set(6.3, 1.42, W.laundry[i].position.z); m.rotation.y = -Math.PI / 2; W.yard.add(m); return m; });
+    W.laundry.forEach(o => (o.visible = false)); // אותן חולצות, עכשיו בגרסה שאפשר לתפוס
+    pile.position.set(0, 1.05, 0.34); mom.add(pile);
+    vest.visible = false; aim(new THREE.Vector3(6.3, 1.25, -3.9)); await unfade();
     await say(mom, 'החולצות של אבא. תעזור לי להוריד?'); mom.userData.reach = 3;
     const say_ = ['אני לא יודעת לשחות. אף פעם לא למדתי.', 'אבא אמר: יוצאים לים שנינו, או לא יוצאים בכלל.'];
     const shirt = async i => { const m = line[i]; await gesture(m, { r: 0.24, dir: [0, -1], need: 0.22, hint: ['✊', 'לתפוס חולצה ולמשוך למטה'], live: k => { m.position.y = 1.42 - 0.12 * k; m.rotation.z = 0.25 * k; } }); sfx.rustle(); const p0 = m.position.clone(), to = pile.getWorldPosition(new THREE.Vector3()); await tween(420, e => { m.position.lerpVectors(p0, to, e); m.scale.setScalar(1 - 0.4 * e); }); W.yard.remove(m); pile.add(box(0.34, 0.05, 0.26, new THREE.MeshLambertMaterial({ color: col[i] }), [0, i * 0.052, 0], 1.03)); sfx.paper(); };
@@ -709,7 +710,7 @@ const VISIT = {
     S.mom = remember(k);
     if (k === 'sail') { const p0 = vest.position.clone(), to = pile.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.25, 0)); sfx.rustle(); await tween(700, e => vest.position.lerpVectors(p0, to, e)); await say(mom, 'בגילי?'); face(mom, boat.position); await sleep(1300); }
     else { await shirt(2); await shirt(3); await say(mom, 'ככה הוא היה יושב איתי. עושה משהו עם הידיים, ולא אומר מילה.'); }
-    await gotLine('mom'); W.yard.remove(vest, rope, ...line); mom.remove(pile); mom.userData.reach = 0;
+    await gotLine('mom'); W.yard.remove(vest, ...line); W.laundry.forEach(o => (o.visible = true)); mom.remove(pile); mom.userData.reach = 0;
   },
 
   // יוסף: הקרש של אבא. מוצאים ביד את המקומות המחוספסים ומשייפים
@@ -1310,7 +1311,7 @@ logAt('מסך הפתיחה', 1);
 const mark = ok => { try { if (started && live) localStorage.setItem(LOG, JSON.stringify({ ok, at: `${place} · ${timeKey} · ${$('cap').textContent} · ${Math.round(performance.now() / 1000)} שנ׳ · ${renderer.info.memory.textures} טקסטורות · ${PR.toFixed(2)}` })); } catch (e) { } };
 setInterval(() => mark(0), 2000); addEventListener('pagehide', () => mark(1));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); mark(0); $('fade').classList.add('on'); $('cap').textContent = 'הגרפיקה נעצרה. טוענים מחדש…'; setTimeout(() => location.reload(), 2500); });
-const peopleReady = loadPeople('./assets/people.glb?v=23').then(() => true, e => { console.error('people', e); return false; });
+const peopleReady = loadPeople('./assets/people.glb?v=24').then(() => true, e => { console.error('people', e); return false; });
 const assetsReady = loadAssets(['home', 'table', 'street']).then(() => { if (started) return; const o = { yard: W.yard, beach: beach.g, cem: cem.g, living: living.g, shop: shop.g, boatClear: (x, z) => !(Math.abs(x) < 2.6 && Math.abs(z + 4.2) < 1.4) && !(Math.abs(x) < 0.6 && z > -4) && !(x < -1.6 && x > -4 && Math.abs(z + 5.2) < 1) }; if (!crashed) dressNature(o, LITE); dressStreet(o); dressHome(o); dressTable(o); }).catch(e => console.warn('assets', e.message));
 xrReady();
 $('start').onclick = () => begin(false); $('start-room').onclick = () => begin(true);
@@ -1322,7 +1323,7 @@ async function begin(withRoom) {
   // מדורג: קודם מסך שחור, אחר כך הגרפיקה, ורק כשהיא יציבה המצלמה וזיהוי היד
   $('start').disabled = $('start-room').disabled = true; $(ROOM ? 'start-room' : 'start').textContent = 'רגע…'; logAt('בונה גרפיקה'); await sleep(120);
   // הנכסים המוכנים. אם הרשת איטית, המשחק מתחיל עם העולם הפשוט ולא מחכה
-  logAt('טוען נכסים'); await Promise.race([assetsReady, sleep(12000)]); if (!await peopleReady) try { await loadPeople('./assets/people.glb?v=23'); } catch (e) { $('start').textContent = $('start-room').textContent = 'אין חיבור. לרענן את הדף'; return; }
+  logAt('טוען נכסים'); await Promise.race([assetsReady, sleep(12000)]); if (!await peopleReady) try { await loadPeople('./assets/people.glb?v=24'); } catch (e) { $('start').textContent = $('start-room').textContent = 'אין חיבור. לרענן את הדף'; return; }
   person('avner', new THREE.Vector3(0, 0, -40)); // כדי שהחומר של הדמויות ייבנה עכשיו ולא באמצע סצנה
   await renderer.compileAsync(scene, camera).catch(() => { }); logAt('ציור ראשון');
   wantHands = !!navigator.mediaDevices?.getUserMedia && !/nohands/.test(location.search);
@@ -1371,7 +1372,7 @@ function loop() {
   if (dust.visible) { const dp = dust.geometry.attributes.position, db = dust.userData.base; for (let i = 0; i < dp.count; i++) { dp.array[i * 3] = db[i * 3] + Math.sin(t * 0.15 + i) * 0.3; dp.array[i * 3 + 1] = db[i * 3 + 1] + Math.sin(t * 0.22 + i * 1.7) * 0.15; } dp.needsUpdate = true; }
   const f = 1 + Math.sin(t * 13) * 0.02 + Math.sin(t * 4.1) * 0.04; W.lamp.light.intensity = 4 * f * lampK; W.lamp.glow.material.opacity = 0.9 * f * lampK; W.lamp.glow.visible = lampK > 0.05;
   W.catTail.rotation.z = 1.3 + Math.sin(t * 1.3) * 0.25;
-  W.laundry.forEach((s, i) => { s.rotation.x = Math.sin(t * 1.7 + i) * 0.12; });
+  W.laundry.forEach((s, i) => { s.rotation.x = Math.sin(t * 1.7 + i) * 0.05; });
   if (momWindow.visible) momWindow.position.x = 2.25 + Math.sin(t * 0.4) * 0.25;
   if (beach.g.visible) waves(beach.sea, t);
   if (floatBoat) { boat.position.y = Math.sin(t * 1.3) * 0.05 + 0.05; boat.rotation.z = Math.sin(t * 0.9) * 0.04; }

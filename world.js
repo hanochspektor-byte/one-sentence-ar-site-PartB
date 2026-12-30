@@ -97,13 +97,16 @@ export function buildWorld(scene) {
   [[0, 1.9, 0, 0.9], [0.5, 1.6, 0.2, 0.6], [-0.45, 1.7, -0.1, 0.65], [0.1, 2.4, -0.2, 0.55]].forEach(([x, y, z, r]) => { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), toon(0x5d8a3e)); c.position.set(x, y, z); c.userData.old = 'green'; tree.add(c); });
   for (let i = 0; i < 14; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), toon(0xf3d23c)); const a = Math.random() * 6.28, r = 0.75 + Math.random() * 0.2; l.position.set(Math.cos(a) * r * 0.9, 1.5 + Math.random() * 0.9, Math.sin(a) * r * 0.9); tree.add(l); }
   tree.position.set(-4.2, 0, -1.6); Y.add(tree);
-  const poleM = toon(0x8d8d8d), p1 = new THREE.Vector3(3.6, 1.8, -1.2), p2 = new THREE.Vector3(5.2, 1.8, -6.5);
-  [p1, p2].forEach(p => Y.add(box(0.05, 1.8, 0.05, poleM, [p.x, 0.9, p.z])));
-  const line = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, p1.distanceTo(p2), 4), new THREE.MeshBasicMaterial({ color: 0x333333 }));
-  line.position.copy(p1).lerp(p2, 0.5); line.lookAt(p2); line.rotateX(Math.PI / 2); Y.add(line);
+  // קולב עץ על הגדר המזרחית, ועליו החולצות של אבא (סופרים אותן בשביל המנעול)
+  const poleM = toon(0x8d8d8d), peg = toon(0x6b4a33), rack = new THREE.Group();
+  rack.add(box(0.07, 0.07, 2.95, peg, [6.37, 1.68, -3.88], 1.04), box(0.07, 1.72, 0.07, peg, [6.37, 0.86, -2.42], 1.04), box(0.07, 1.72, 0.07, peg, [6.37, 0.86, -5.34], 1.04));
+  const half = [[0.07, 0.3], [0.16, 0.3], [0.29, 0.17], [0.21, 0.08], [0.15, 0.13], [0.16, -0.3]], cut = new THREE.Shape(); // צללית של חולצה, מגולפת בעץ
+  cut.moveTo(0, 0.25); half.forEach(([x, y]) => cut.lineTo(x, y)); [...half].reverse().forEach(([x, y]) => cut.lineTo(-x, y)); cut.lineTo(0, 0.25);
+  const shirtG = new THREE.ExtrudeGeometry(cut, { depth: 0.025, bevelEnabled: false });
   const shirts = [0x2f6fb4, 0xefe6d4, 0x8a9a5a, 0xd9a441]; // הכחולה: של אבא
   W.laundry = [];
-  shirts.forEach((c, i) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.6, 2, 3), toon(c, { side: THREE.DoubleSide })); s.position.copy(p1).lerp(p2, 0.18 + i * 0.2); s.position.y -= 0.32; s.lookAt(s.position.clone().add(new THREE.Vector3(1, 0, 0.3))); Y.add(s); W.laundry.push(s); });
+  shirts.forEach((c, i) => { const s = new THREE.Mesh(shirtG, toon(c)); s.position.set(6.34, 1.36, -2.95 - i * 0.62); s.rotation.order = 'YXZ'; s.rotation.y = -Math.PI / 2; rack.add(s, box(0.11, 0.035, 0.035, peg, [6.33, 1.66, s.position.z])); W.laundry.push(s); });
+  Y.add(rack);
 
   // ---------- גדר, שער לרחוב (מערב, לים) ושער צפוני ----------
   const fenceM = toon(0xd8d0c2), fenceG = new THREE.BoxGeometry(0.12, 1.4, 0.12);
