@@ -118,10 +118,10 @@ function vibrate(on) { clearInterval(buzzT); phone.buzz = on ? 99 : 0; if (!on) 
 
 // ---------- מבט: גירוסקופ + גרירה ----------
 // XR: מעקב AR פעיל. ROOM: השחקן בחר לזוז באמת בחדר, ואז ההליכה במשחק היא רק ההליכה שלו
-let XR = null, ROOM = false;
+let XR = null, ROOM = false, DRAG = false; // DRAG: "אין מקום", מסתובבים רק בגרירה על המסך
 const look = { yaw: Math.PI / 2, pitch: -0.05, drag: false, x: 0, y: 0, t0: 0, moved: 0, gyro: false, walked: 0, key: false };
 const gy = { a: 0, b: 90, gm: 0, yaw0: null, seen: false };
-addEventListener('deviceorientation', e => { if (e.alpha == null) return; gy.seen = true; gy.a = e.alpha; gy.b = e.beta; gy.gm = e.gamma; look.gyro = true; });
+addEventListener('deviceorientation', e => { if (e.alpha == null) return; gy.seen = true; gy.a = e.alpha; gy.b = e.beta; gy.gm = e.gamma; if (!DRAG) look.gyro = true; });
 const eul = new THREE.Euler(), qz = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), Zax = new THREE.Vector3(0, 0, 1), Yax = new THREE.Vector3(0, 1, 0), devQ = new THREE.Quaternion();
 const headingOf = q => { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); return Math.atan2(-f.x, -f.z); };
 let arLock = null; // בסצנות החדר האמיתי: המצלמה זזה בדיוק כמו המכשיר, בלי הגדלה
@@ -137,17 +137,18 @@ function updateLook() {
     camera.quaternion.copy(devQ).premultiply(new THREE.Quaternion().setFromAxisAngle(Yax, gy.yaw0 + look.yaw));
   } else camera.quaternion.setFromEuler(new THREE.Euler(look.pitch, look.yaw, 0, 'YXZ'));
 }
+const tilt = () => new THREE.Quaternion().setFromEuler(new THREE.Euler(THREE.MathUtils.degToRad(gy.b), THREE.MathUtils.degToRad(gy.a), -THREE.MathUtils.degToRad(gy.gm), 'YXZ'));
 // לכוון את המבט לנקודה (במעבר בין סצנות)
 function aim(target, pitch = -0.05) { const p = rig.position, yaw = Math.atan2(-(target.x - p.x), -(target.z - p.z)); look.yaw = yaw; look.pitch = pitch; if (look.gyro) gy.yaw0 = -headingOf(devQ); }
 // הקלט היחיד במשחק הוא המצלמה והיד (והמבט: סיבוב המכשיר). מגע, עכבר ומקלדת קיימים רק לבדיקות, עם ?touch
 const TOUCH = /touch|nohands/.test(Q);  if (TOUCH) document.body.classList.add('test');
 const ndc = (x, y) => new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
 // קלט אחד לאגודל: נגיעה קצרה = לגעת במה שמסתכלים עליו. החזקה = ללכת לאן שמסתכלים. גרירה = לסובב את המבט
-canvas.addEventListener('pointerdown', e => { if (!TOUCH) return; look.drag = true; look.x = e.clientX; look.y = e.clientY; look.moved = 0; look.t0 = performance.now(); look.walked = 0; });
-addEventListener('pointerup', e => { if (look.drag && look.moved < 14 && look.walked < 0.12) onTap(e.clientX, e.clientY); look.drag = false; });
-addEventListener('pointercancel', () => (look.drag = false));
+canvas.addEventListener('pointerdown', e => { if (!TOUCH && (!DRAG || look.drag)) return; look.id = e.pointerId; look.drag = true; look.x = e.clientX; look.y = e.clientY; look.moved = 0; look.t0 = performance.now(); look.walked = 0; });
+addEventListener('pointerup', e => { if (e.pointerId !== look.id) return; if (TOUCH && look.drag && look.moved < 14 && look.walked < 0.12) onTap(e.clientX, e.clientY); look.drag = false; }); // נגיעה ככפתור: רק בבדיקות
+addEventListener('pointercancel', e => { if (e.pointerId === look.id) look.drag = false; });
 addEventListener('pointermove', e => {
-  if (!look.drag) return; const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY; look.moved += Math.abs(dx) + Math.abs(dy);
+  if (!look.drag || e.pointerId !== look.id) return; const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY; look.moved += Math.abs(dx) + Math.abs(dy);
   look.yaw += dx * 0.005; if (!look.gyro) look.pitch = THREE.MathUtils.clamp(look.pitch + dy * 0.004, -1.2, 1.2);
 });
 const KEYS = { KeyW: 1, ArrowUp: 1 };
@@ -196,7 +197,7 @@ function roomWalk(dt) {
 }
 function updateWalk(dt) {
   if (rig.position.distanceToSquared(lastP) > 1e-8) home.copy(rig.position); // התסריט הציב את השחקן במקום חדש
-  const held = look.drag && performance.now() - look.t0 > 170 && (look.gyro || look.walked > 0 || look.moved < 14), on = (held || look.key || auto) && canWalk(); if (held || look.key || !canWalk()) auto = null;
+  const held = TOUCH && look.drag && performance.now() - look.t0 > 170 && (look.gyro || look.walked > 0 || look.moved < 14), on = (held || look.key || auto) && canWalk(); if (held || look.key || !canWalk()) auto = null;
   walkV += ((on ? 2.3 : 0) - walkV) * Math.min(1, dt * (on ? 7 : 14));
   if (walkV > 0.03 && canWalk()) {
     camera.getWorldDirection(fwd); if (auto) { fwd.subVectors(auto, rig.position); fwd.y = 0; if (fwd.length() < 0.15) auto = null; } fwd.y = 0; if (fwd.lengthSq() > 0.01) fwd.normalize(); const y = rig.position.y;
@@ -247,7 +248,7 @@ const tapOrTime = ms => Promise.race([sleep(ms), new Promise(r => (waitTap = r))
 
 // ---------- קולות ----------
 // כל משפט מוקלט מראש (vo/*.mp3, הרשימה ב־vo/list.json לפי דובר|טקסט). אין הקלטה? הבועה מוצגת לפי זמן קריאה
-let VO = {}; fetch('./vo/list.json?v=28').then(r => r.json()).then(j => { VO = j; }).catch(() => { });
+let VO = {}; fetch('./vo/list.json?v=29').then(r => r.json()).then(j => { VO = j; }).catch(() => { });
 const VOICE = { momYoung: 'mom', danaPast: 'dana' }, WHO = { 'מאיר': 'meir', 'דנה': 'dana', 'אמא': 'mom', 'נדב': 'nadav' }, voBuf = new Map();
 const voRaw = new Map(); // כל ההקלטות יורדות ברקע מיד בהתחלה, כדי שאף משפט לא יישאר בלי קול
 async function voPrefetch() { const all = Object.values(VO).map(v => v[0]); const next = async () => { while (all.length) { const f = all.shift(); if (!voRaw.has(f)) try { voRaw.set(f, await (await fetch(`./vo/${f}.mp3`)).arrayBuffer()); } catch (e) { } } }; await Promise.all([next(), next(), next()]); }
@@ -385,7 +386,7 @@ let hintProg = null, pendSeen = null, pendT = 0;
 const HINT_MS = 2600;
 function hintText() { // [סימן, מילים]
   if (pend.phone || phoneTap) return ['👉', 'להצביע על הכפתור שבטלפון'];
-  const live = targets(); if (live.length && !live.some(inView)) return ['↔️', 'להסתובב לכיוון החץ'];
+  const live = targets(); if (live.length && !live.some(inView)) return ['↔️', DRAG ? 'לגרור על המסך לכיוון החץ' : 'להסתובב לכיוון החץ'];
   if (pend.hint) return pend.hint;
   return hands || !TOUCH ? ['👉', pend.ids?.length > 1 ? 'להצביע על עיגול ולחכות שיתמלא' : 'להצביע על העיגול ולחכות שיתמלא'] : ['👆', pend.ids?.length > 1 ? 'לגעת במה שבוחרים' : 'לגעת בטבעת'];
 }
@@ -422,10 +423,19 @@ function snap(x, y, tol = 0.34, hand = false) {
 let contact = null;
 const hold = (obj, tick, hint, r = 0.55, idle = null) => new Promise(res => {
   let fin = false; const done = () => { if (fin) return; fin = true; contact = null; hintProg = null; pend = null; ok(); res(); };
+  giveRoom(obj);
   contact = { obj, r, on: false, tick: (dt, mv, x) => { const p = tick(dt * (window.__fast || 1), mv, x); hintProg = Math.min(1, p); if (p >= 1) done(); }, idle };
   hintProg = 0; pend = { tap: () => { tick(99, 99, 0); done(); }, hint };
 });
 let hx = 0, hy = 0;
+// מרחק ליד: מי שעומד קרוב מדי ליעד זז צעד אחורה. אחרת הדבר ממלא את המסך, והיד מתקרבת למצלמה ולא מזוהה
+const ROOMY = 1.5;
+function giveRoom(obj) {
+  if (!obj || hard || moving || rig.position.y < 1.3) return; for (let o = obj; o; o = o.parent) if (o === camera) return; // הטלפון מוחזק ביד
+  const p = obj.getWorldPosition(new THREE.Vector3()), c = camera.getWorldPosition(new THREE.Vector3()); if (c.distanceTo(p) >= ROOMY) return;
+  const back = c.clone().sub(p).setY(0), h = back.length(), need = Math.sqrt(Math.max(0, ROOMY ** 2 - (c.y - p.y) ** 2)) - h; if (need < 0.05 || h < 0.05) return;
+  const to = rig.position.clone().addScaledVector(back.normalize(), need); limit(to); to.y = rig.position.y; if (Math.hypot(to.x - p.x, to.z - p.z) <= h + 0.02) return; move(to, 700, false); // רק אם זה באמת מתרחק
+}
 // מחוות. שום דבר לא קורה רק כי היד ליד:
 //  take  = לסגור את היד על הדבר.   give = לפתוח את היד מעל היעד.
 //  pull  = לתפוס (אגרוף או צביטה) ולמשוך. עם יד פתוחה עובד רק משיכה ברורה ומהירה, כדי שזיהוי חלש לא יתקע
@@ -433,6 +443,7 @@ let hx = 0, hy = 0;
 const gesture = (obj, { kind = 'pull', r = 0.26, dir = null, need = 0.45, strokes = 5, live = null, hint = null, ready = null, snd = null } = {}) => new Promise(res => {
   let fin = false, at = null, k = 0, away = 0, held = 0, ex = null, sg = 0, n = 0, lx = 0, sn = 0;
   const done = () => { if (fin) return; fin = true; contact = null; hintProg = null; pend = null; live?.(1); ok(); hov.cool = performance.now() + 600; res(); };
+  giveRoom(obj);
   const me = contact = { obj, r, on: false, free: true, kind, dir, step(dt, here, s) {
     const A = camera.aspect, near = here && s && (!ready || ready()) ? Math.hypot((s.x - hx) * A, s.y - hy) : 9, grip = !!hands?.grip, X = hx * A, Y = hy;
     me.near = near < r;
@@ -457,14 +468,14 @@ const phoneT = {}; // יעד לכל כפתור בטלפון
 const phoneSpots = () => phone.spots().map(o => { const q = phoneT[o.btn] ??= { btn: o.btn, radius: 0.1, small: true, cb: () => { const f = phoneTap; if (f) f(o.btn); } }; q.obj = o; q.dwell = DWELL; q.small = o.btn !== 'answer'; return q; });
 function updateTouch(dt) {
   const el = $('aim'), now = performance.now(), here = hands?.present;
-  if (here) { hx = hands.px; hy = hands.py; if (!look.gyro && !moving && Math.abs(hx) > 0.8) look.yaw -= Math.sign(hx) * dt * 0.9; } // מחשב בלי חיישן סיבוב: יד בקצה המסך מסובבת
+  if (here) { hx = hands.px; hy = hands.py; if (!look.gyro && !(DRAG && mobile) && !moving && Math.abs(hx) > 0.8) look.yaw -= Math.sign(hx) * dt * 0.9; } // מחשב בלי חיישן סיבוב: יד בקצה המסך מסובבת
   if (contact?.free) { // מחווה: תופסים, מושכים, מקשקשים. עד שתופסים, הכול ממשיך כרגיל
     if (contact.step(dt * (window.__fast || 1), here, screenOf({ obj: contact.obj, radius: contact.r }))) { hov.t = null; hov.k = 0; el.classList.remove('on'); return; }
   } else if (contact) { // מיני־משחק
     contact.idle?.(dt * (window.__fast || 1), contact.on);
     let on = false, mv = 0, x = 0; const s = screenOf({ obj: contact.obj, radius: contact.r });
     if (here && s) { on = Math.hypot((s.x - hx) * camera.aspect, s.y - hy) < Math.max(spotR(contact) * (contact.on ? 1.6 : 1.15), Math.min(s.r, 0.55)); mv = on ? Math.hypot(hx - (contact.lx ?? hx), hy - (contact.ly ?? hy)) : 0; x = hx; contact.lx = hx; contact.ly = hy; }
-    if (!on && look.drag) { on = true; mv = Math.max(0, look.moved - (contact.lm ?? look.moved)) / innerWidth * 2; x = look.x / innerWidth * 2 - 1; contact.lm = look.moved; } else if (!look.drag) contact.lm = undefined;
+    if (!on && TOUCH && look.drag) { on = true; mv = Math.max(0, look.moved - (contact.lm ?? look.moved)) / innerWidth * 2; x = look.x / innerWidth * 2 - 1; contact.lm = look.moved; } else if (!look.drag) contact.lm = undefined;
     if (on && !contact.on) { sfx.tap(); navigator.vibrate?.(15); } contact.on = on; if (on) contact.tick(dt, mv, x);
     hov.t = null; hov.k = 0; el.classList.remove('on'); return;
   }
@@ -833,8 +844,8 @@ const MEM = {
     await unfade(); await say(mm, 'אתה לא הולך לחצר הערב?'); await say(d, 'הסירה תחכה. היא יודעת לחכות.');
     const lean = k => { mm.rotation.z = -0.1 * k; mm.userData.tilt = -0.42 * k; mm.userData.mood = k > 0.6 ? 'asleep' : null; }; await tween(900, e => { lean(e); });
     mission('היא נרדמה', 'לא לזוז.'); await sleep(1200);
-    await new Promise(res => { let ok_ = 0, last = performance.now(), wake = 0, q0 = camera.quaternion.clone(), p0 = room.walked; const me = pend = { tap: () => { ok_ = 99; }, hint: ['🤫', 'להחזיק את המכשיר בלי לזוז'], soon: true };
-      const iv = setInterval(() => { const n = performance.now(), dt = Math.min(0.2, (n - last) / 1000) * (window.__fast || 1); last = n; const w = camera.quaternion.angleTo(q0) / Math.max(dt, 0.03), mv = Math.abs(room.walked - p0); q0.copy(camera.quaternion); p0 = room.walked; const calm = w < 0.32 && mv < 0.02;
+    await new Promise(res => { let ok_ = 0, last = performance.now(), wake = 0, q0 = camera.quaternion.clone(), d0 = tilt(), p0 = room.walked; const me = pend = { tap: () => { ok_ = 99; }, hint: ['🤫', 'להחזיק את המכשיר בלי לזוז'], soon: true };
+      const iv = setInterval(() => { const n = performance.now(), dt = Math.min(0.2, (n - last) / 1000) * (window.__fast || 1); last = n; const d1 = tilt(), w = Math.max(camera.quaternion.angleTo(q0), DRAG ? d1.angleTo(d0) : 0) / Math.max(dt, 0.03); d0 = d1; const mv = Math.abs(room.walked - p0); q0.copy(camera.quaternion); p0 = room.walked; const calm = w < 0.32 && mv < 0.02;
         if (calm) { ok_ += dt; wake = Math.max(0, wake - dt); } else { wake += dt; if (wake > 0.35) { ok_ = Math.max(0, ok_ - 2); wake = -1.5; lean(0.3); tone(300, 240, 0.25, 0.02); navigator.vibrate?.(70); setTimeout(() => { lean(1); }, 700); } }
         hintProg = Math.min(1, ok_ / 8); if (ok_ >= 8) { clearInterval(iv); hintProg = null; if (pend === me) pend = null; res(); } }, 60); });
     ok(); face(d, rig.position); await say(d, 'ששש. לא זזנו.'); hard = false; mm.rotation.z = 0;
@@ -885,7 +896,7 @@ async function jigsaw(k) {
   J.g.scale.setScalar(0.001); J.g.position.set(0, 0.02, -0.92); J.g.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.fog = false; }); }); camera.add(J.g); const lamp = torch.intensity; tween(500, e => { torch.intensity = lamp * (1 - e); }); pencilBoard.visible = false; const board = scene.children.length;
   const a0 = ang(), n = S.memories.length, goal_ = [a0[0] + (n % 2 ? -0.62 : 0.62), THREE.MathUtils.clamp(a0[1] + (n % 2 ? 0.1 : -0.06), -0.5, 0.3)]; tween(900, e => J.g.scale.setScalar(Math.max(0.001, w * e))); sfx.paper();
   let ease = 0, near = 0, step = 0, skip = false; const t0 = performance.now(); let last = t0;
-  await new Promise(res => { const me = pend = { align: true, goal: goal_, tap: () => { skip = true; }, hint: ['🧩', 'לסובב לאט את המכשיר, עד שהתמונה מתחברת'], soon: true };
+  await new Promise(res => { const me = pend = { align: true, goal: goal_, tap: () => { skip = true; }, hint: ['🧩', DRAG ? 'לגרור לאט על המסך, עד שהתמונה מתחברת' : 'לסובב לאט את המכשיר, עד שהתמונה מתחברת'], soon: true };
     const tick = () => { const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; const a = ang(), T = (now - t0) / 1000, tol = 0.1 + Math.max(0, T - 14) * 0.012; // ככל שעובר זמן, מספיק להתקרב
       let x = wrap(a[0] - goal_[0]), y = (a[1] - goal_[1]) * 0.8; const l = Math.hypot(x, y); near = l < tol || skip ? near + dt : Math.max(0, near - dt * 2); ease += ((l < tol * 1.4 ? 1 : 0) - ease) * Math.min(1, dt * 5); J.set(x * (1 - ease * 0.8), y * (1 - ease * 0.8), T);
       const q = Math.floor(Math.max(0, 0.7 - l) * 10); if (q > step) knock(); step = q; if (near > 0.35) { if (pend === me) pend = null; res([x * 0.2, y * 0.2]); } else requestAnimationFrame(tick); }; tick(); }).then(async ([x, y]) => { await tween(260, e => J.set(x * (1 - e), y * (1 - e))); });
@@ -1137,14 +1148,14 @@ async function boxScene() {
   if (!FAR.size) { const b = new THREE.Box3(); Y.children.forEach(o => { if (o.isLight || !o.visible) return; b.setFromObject(o); if (b.max.x > 7.2 || b.min.x < -7.2 || b.min.z < -10.6 || b.max.y > 4.2) FAR.add(o); }); }
   FAR.forEach(o => (o.visible = false));
   const d = person('avner', new THREE.Vector3(0.5, 0, -2.3)); face(d, new THREE.Vector3(0.5, 0, -3.0)); d.userData.work = 1; Y.add(d);
-  const dir = new THREE.Vector3(3.4, 0, -1.8).normalize(), B = rig.position.clone().addScaledVector(dir, 0.72).setY(KID - (look.gyro || XR ? 0.32 : 0.52)), F = B.clone().addScaledVector(C, -S0).divideScalar(1 - S0), box = makeBox(); shadowAll(box); scene.add(box);
+  const dir = new THREE.Vector3(3.4, 0, -1.8).normalize(), B = rig.position.clone().addScaledVector(dir, 1.2).setY(KID - (look.gyro || XR ? 0.53 : 0.87)), F = B.clone().addScaledVector(C, -S0).divideScalar(1 - S0), box = makeBox(); shadowAll(box); scene.add(box);
   let lift = 0; const size = s => { Y.scale.setScalar(s); Y.position.copy(F).multiplyScalar(1 - s); box.scale.setScalar(s / S0); box.position.copy(Y.position).addScaledVector(C, s); Y.position.y += lift; }; size(S0); Y.visible = false; const { lid, knob, glow } = box.userData;
   realRoom(true); $('narr').textContent = 'על השולחן נשארה קופסה של אבא.';
   for (let i = 0; i < 90 && wantHands && !camFeed() && !handsState.startsWith('אין'); i++) await sleep(300); // המצלמה נדלקת
   await sleep(1400); let open = 0, knocks = true; (async () => { while (knocks) { for (let i = 0; i < 3 && knocks; i++) { knock(); box.rotation.z = open > 0.1 ? 0 : 0.012; setTimeout(() => (box.rotation.z = 0), 70); await sleep(700); } await sleep(1300); } })(); // מישהו דופק בפנים
   await unfade(); await sleep(1600);
   if (wantHands && !hands) pend = { tap: () => { }, hint: ['⏳', 'רגע, מכינים את היד'] }; for (let i = 0; i < 200 && wantHands && !hands && !handsState.startsWith('אין'); i++) await sleep(300);
-  await gesture(knob, { kind: 'pull', dir: [0, 1], need: 0.5, r: 0.3, hint: ['✊', 'מישהו דופק בפנים. לתפוס את החבל הכחול ולהרים'], live: k => { open = k; Y.visible = k > 0.03; lid.rotation.z = -k * 1.95; glow.material.opacity = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.75; roomView.U.warm.value = k * 0.8; } });
+  await gesture(knob, { kind: 'pull', dir: [0, 1], need: 0.36, r: 0.3, hint: ['✊', 'מישהו דופק בפנים. לתפוס את החבל הכחול ולהרים'], live: k => { open = k; Y.visible = k > 0.03; lid.rotation.z = -k * 1.95; glow.material.opacity = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.75; roomView.U.warm.value = k * 0.8; } });
   lid.rotation.z = -1.95; Y.visible = true; shav.burst(B.clone().setY(B.y + 0.12)); noise(1.1, 900, 0.09, 0.5); navigator.vibrate?.([30, 40, 90]); hov.cool = performance.now() + 9e4;
   tween(2600, e => { lift = 0.13 * e; size(S0); }); await sleep(4200); knocks = false; // החצר עולה מתוך הקופסה, כמו תיבת נגינה
   d.userData.work = 0; face(d, new THREE.Vector3(-3.1, 0, -0.7)); await sleep(1700); // אבא מפסיק לדפוק, ומרים את הראש אלינו
@@ -1156,7 +1167,7 @@ let boxed = false, stage = '';
 // הסוף: חזרה לחדר. הסירה הקטנה יוצאת מהקופסה, ונוחתת על כף היד של השחקן
 async function palmScene() {
   if (!camFeed()) return false; clearCast(); W.yard.visible = true; scene.attach(boat); for (const p of [W.yard, shop.g, beach.g, cem.g, living.g, stars]) p.visible = false; dust.visible = false; setTime('dusk'); place = 'room'; still = hard = true; memoryLook(false); document.body.classList.remove('dream'); phone.g.visible = false;
-  rig.position.set(-3.1, 1.56, -0.7); aim(new THREE.Vector3(0.3, 1.3, -2.5), -0.35); const dir = new THREE.Vector3(3.4, 0, -1.8).normalize(), B = rig.position.clone().addScaledVector(dir, 0.72).setY(look.gyro || XR ? 1.2 : 1.04), box = makeBox(); box.userData.lid.rotation.z = -1.95; box.position.copy(B); scene.add(box); shadowAll(box);
+  rig.position.set(-3.1, 1.56, -0.7); aim(new THREE.Vector3(0.3, 1.3, -2.5), -0.35); const dir = new THREE.Vector3(3.4, 0, -1.8).normalize(), B = rig.position.clone().addScaledVector(dir, 1.2).setY(look.gyro || XR ? 0.96 : 0.69), box = makeBox(); box.userData.lid.rotation.z = -1.95; box.position.copy(B); scene.add(box); shadowAll(box);
   const K = 0.062, home = B.clone().setY(B.y + 0.03), at = home.clone(), q = new THREE.Vector3(); boat.visible = true; floatBoat = false; boat.scale.setScalar(K); boat.position.copy(at); boat.rotation.set(0, -0.85, 0); boat.children.forEach((c, i) => (c.visible = i === 0)); real.hide = true; stage = 'palm'; realRoom(true); roomView.U.warm.value = 0.55; setSea(0.4, 2);
   await unfade(); await sleep(1500); const rise = B.clone().setY(B.y + 0.27); await tween(2600, e => boat.position.lerpVectors(home, rise, e)); at.copy(rise); const by = box.position.y; tween(1500, e => { box.position.y = by - 0.9 * e * e; box.scale.setScalar(Math.max(0.001, 1 - e * 0.6)); if (e === 1) scene.remove(box); }); // הקופסה מפנה את המקום ליד
   let held = 0, t0 = performance.now(), last = t0, skip = false, landed = false; const me = pend = { tap: () => { skip = true; }, hint: ['🖐️', 'לפתוח את כף היד מול המצלמה'] };
@@ -1311,19 +1322,19 @@ logAt('מסך הפתיחה', 1);
 const mark = ok => { try { if (started && live) localStorage.setItem(LOG, JSON.stringify({ ok, at: `${place} · ${timeKey} · ${$('cap').textContent} · ${Math.round(performance.now() / 1000)} שנ׳ · ${renderer.info.memory.textures} טקסטורות · ${PR.toFixed(2)}` })); } catch (e) { } };
 setInterval(() => mark(0), 2000); addEventListener('pagehide', () => mark(1));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); mark(0); $('fade').classList.add('on'); $('cap').textContent = 'הגרפיקה נעצרה. טוענים מחדש…'; setTimeout(() => location.reload(), 2500); });
-const peopleReady = loadPeople('./assets/people.glb?v=28').then(() => true, e => { console.error('people', e); return false; });
+const peopleReady = loadPeople('./assets/people.glb?v=29').then(() => true, e => { console.error('people', e); return false; });
 const assetsReady = loadAssets(['home', 'table', 'street']).then(() => { if (started) return; const o = { yard: W.yard, beach: beach.g, cem: cem.g, living: living.g, shop: shop.g, boatClear: (x, z) => !(Math.abs(x) < 2.6 && Math.abs(z + 4.2) < 1.4) && !(Math.abs(x) < 0.6 && z > -4) && !(x < -1.6 && x > -4 && Math.abs(z + 5.2) < 1) }; if (!crashed) dressNature(o, LITE); dressStreet(o); dressHome(o); dressTable(o); }).catch(e => console.warn('assets', e.message));
 xrReady();
 $('start').onclick = () => begin(false); $('start-room').onclick = () => begin(true);
 async function begin(withRoom) {
-  ROOM = withRoom; const xr = ROOM && !TOUCH && !/noxr/.test(Q) && navigator.xr ? enterRoom() : null; // ישר מהלחיצה: הדפדפן דורש את זה
+  ROOM = withRoom; DRAG = !ROOM; if (DRAG) look.gyro = false; const xr = ROOM && !TOUCH && !/noxr/.test(Q) && navigator.xr ? enterRoom() : null; // ישר מהלחיצה: הדפדפן דורש את זה
   await Promise.all(["500 40px Heebo", "700 40px 'Amatic SC'", "500 40px 'Frank Ruhl Libre'"].map(f => document.fonts.load(f, 'אבג')));
   initAudio(); if (xr) { $('start').disabled = $('start-room').disabled = true; $('start-room').textContent = 'רגע…'; await xr; }
   if (!XR && mobile) document.documentElement.requestFullscreen?.().catch(() => { }); navigator.wakeLock?.request('screen').catch(() => { });
   // מדורג: קודם מסך שחור, אחר כך הגרפיקה, ורק כשהיא יציבה המצלמה וזיהוי היד
   $('start').disabled = $('start-room').disabled = true; $(ROOM ? 'start-room' : 'start').textContent = 'רגע…'; logAt('בונה גרפיקה'); await sleep(120);
   // הנכסים המוכנים. אם הרשת איטית, המשחק מתחיל עם העולם הפשוט ולא מחכה
-  logAt('טוען נכסים'); await Promise.race([assetsReady, sleep(12000)]); if (!await peopleReady) try { await loadPeople('./assets/people.glb?v=28'); } catch (e) { $('start').textContent = $('start-room').textContent = 'אין חיבור. לרענן את הדף'; return; }
+  logAt('טוען נכסים'); await Promise.race([assetsReady, sleep(12000)]); if (!await peopleReady) try { await loadPeople('./assets/people.glb?v=29'); } catch (e) { $('start').textContent = $('start-room').textContent = 'אין חיבור. לרענן את הדף'; return; }
   person('avner', new THREE.Vector3(0, 0, -40)); // כדי שהחומר של הדמויות ייבנה עכשיו ולא באמצע סצנה
   await renderer.compileAsync(scene, camera).catch(() => { }); logAt('ציור ראשון');
   wantHands = !!navigator.mediaDevices?.getUserMedia && !/nohands/.test(location.search);
