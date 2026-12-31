@@ -42,5 +42,35 @@ export function buildChest() {
     swing(e) { lid.rotation.x = -1.9 * e; inside.visible = e > 0.05; gl.material.opacity = 0.7 * e; } };
   return C;
 }
+// המברג שאבא השאיר. y = לאורך המברג
+export function buildDriver() {
+  const g = new THREE.Group(), cyl = (a, b, h, m, y) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 14), m); o.position.y = y; g.add(o); }, steel = toon(0xc9ccd0, { metalness: 0.5, roughness: 0.4 });
+  cyl(0.024, 0.021, 0.085, toon(0x2f6fb4), -0.05); cyl(0.014, 0.014, 0.014, steel, 0); cyl(0.0075, 0.0075, 0.095, steel, 0.055); g.add(box(0.018, 0.016, 0.004, steel, [0, 0.108, 0]));
+  return g;
+}
+// בקבוק בירה של אבא, על ארגז עץ בסדנה
+export function buildBottle() {
+  const g = new THREE.Group(), b = new THREE.Group(); g.add(box(0.36, 0.34, 0.3, toon(0x9a6b42), [0, 0.17, 0]), box(0.38, 0.03, 0.32, toon(0x6b4a33), [0, 0.34, 0]));
+  const glass = toon(0x6a3a12, { roughness: 0.25 }), P = [[0, 0], [0.042, 0], [0.043, 0.14], [0.036, 0.17], [0.017, 0.21], [0.016, 0.265], [0.019, 0.27], [0, 0.27]].map(([x, y]) => new THREE.Vector2(x, y - 0.11));
+  b.add(new THREE.Mesh(new THREE.LatheGeometry(P, 20), glass));
+  const t = canvasTex(256, 128, c => { c.fillStyle = '#f1e6c8'; c.fillRect(0, 0, 256, 128); c.fillStyle = '#c9932b'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.571, r = i % 2 ? 15 : 36; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.fill(); c.fillStyle = '#4a2612'; c.font = '700 40px Heebo, sans-serif'; c.direction = 'rtl'; c.textAlign = 'center'; c.fillText('בירה', 160, 78); });
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.0445, 0.0445, 0.075, 24, 1, true), new THREE.MeshLambertMaterial({ map: t })); lab.position.y = -0.035; lab.rotation.y = -1.2; b.add(lab);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.014, 16), toon(0xc9932b, { metalness: 0.5, roughness: 0.4 })); cap.position.y = 0.168; b.add(cap);
+  b.position.y = 0.465; g.add(b); return { g, b, home: b.position.clone() };
+}
+// מפת העולם של אבא, עם 3 סיכות אדומות. הציור מפושט, בלי גבולות
+export function buildMap() {
+  const g = new THREE.Group(), frame = toon(0x6b4a33), W = 1.0, H = 0.62, Y = 1.18;
+  g.add(box(W + 0.09, H + 0.09, 0.035, frame, [0, Y, -0.02])); for (const x of [-0.4, 0.4]) g.add(box(0.05, Y + 0.2, 0.05, frame, [x, (Y + 0.2) / 2, -0.06]));
+  const LAND = [[[30, 50], [110, 28], [150, 55], [125, 95], [105, 100], [95, 140], [70, 120], [55, 85]], [[110, 150], [150, 160], [165, 200], [140, 265], [122, 250], [118, 205]], [[232, 50], [285, 35], [300, 62], [268, 92], [236, 88]], [[238, 105], [295, 100], [325, 140], [300, 165], [285, 225], [262, 200], [252, 150], [232, 135]], [[292, 35], [420, 25], [485, 60], [440, 90], [452, 135], [418, 150], [398, 112], [368, 150], [345, 112], [305, 95]], [[420, 190], [470, 178], [488, 215], [448, 238], [418, 220]]];
+  const t = canvasTex(512, 300, x => { x.fillStyle = '#8fb3b8'; x.fillRect(0, 0, 512, 300); x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 1; for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, 300); x.moveTo(0, i * 42); x.lineTo(512, i * 42); x.stroke(); }
+    x.fillStyle = '#e4cc95'; x.strokeStyle = '#7a5a30'; x.lineWidth = 3; x.lineJoin = 'round'; for (const L of LAND) { x.beginPath(); L.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.fill(); x.stroke(); }
+    x.setLineDash([7, 7]); x.strokeStyle = '#a8392c'; x.lineWidth = 3; x.beginPath(); x.moveTo(405, 110); x.quadraticCurveTo(330, 40, 250, 66); x.stroke(); });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: t })); m.position.set(0, Y, 0); g.add(m);
+  const pins = [['shore', 405, 110], ['friends', 250, 66], ['dream', 135, 200]].map(([id, px, py]) => {
+    const p = new THREE.Group(); p.position.set((px / 512 - 0.5) * W, Y + (0.5 - py / 300) * H, 0.02); const head = new THREE.Mesh(new THREE.SphereGeometry(0.026, 14, 10), toon(0xc8332a)); head.position.z = 0.025; p.add(head, box(0.006, 0.006, 0.04, toon(0xc9ccd0), [0, 0, 0.005])); g.add(p); return { id, obj: p };
+  });
+  return { g, pins };
+}
 // החוט של המנורה: מושכים, ויש אור
 export function buildCord() { const g = new THREE.Group(); g.add(box(0.012, 0.62, 0.012, toon(0xe8dcc0), [0, 0.3, 0])); const k = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd98a })); g.add(k); const gl = glow('rgba(255,205,120,', 0.4); g.add(gl); return { g, knob: k, gl }; }

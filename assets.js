@@ -49,7 +49,7 @@ bushes(yard, Array.from({ length: 22 }, (_, i) => { const t = (i + R() * 0.5) / 
   palms(yard, [[-9.5, -7, 1], [9, -4, 2, 1.05], [-10, 2.5, 3], [8.5, -12, 4, 0.95], [-3, -14, 5, 1.1]]); palms(beach, [[19, 6, 1], [20.5, -10, 3, 1.1]]);
 }
 export function dressStreet({ yard, beach }) {
-  put(yard, 'car_hatchback', 5.6, 0.02, -12.6, 1.45, 4.3); put(yard, 'car_stationwagon', -10.2, 0.02, -9.3, 0.1, 4.4); put(yard, 'streetlight', 1.4, 0, -11.2, 0, 4.4); put(yard, 'bench', -9.2, 0, 0.2, Math.PI / 2, 4.2);
+  put(yard, 'car_hatchback', 5.6, 0.02, -12.6, 1.45, 4.3); put(yard, 'streetlight', 1.4, 0, -11.2, 0, 4.4);
   put(beach, 'bench', 11.6, 0.04, 8.2, -Math.PI / 2, 4.2); put(beach, 'car_sedan', 22, 0.05, 5, 0.2, 4.4);
 }
 export function dressHome({ living, shop }) {

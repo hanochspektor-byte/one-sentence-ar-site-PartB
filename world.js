@@ -45,9 +45,19 @@ export function buildWorld(scene) {
   const shimmer = glow('rgba(255,200,140,', 30); shimmer.scale.set(60, 3, 1); shimmer.position.set(-82, 0.8, -6); E.add(shimmer); W.shimmer = shimmer;
 
   // ---------- קרקע ----------
-  const dirt = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#9b7f5f'; x.fillRect(0, 0, w, h); for (let i = 0; i < 3500; i++) { const g = Math.random() < 0.35; x.fillStyle = g ? `rgba(${90 + Math.random() * 30},${120 + Math.random() * 30},${60},0.5)` : `rgba(${130 + Math.random() * 50},${105 + Math.random() * 30},${75},0.45)`; x.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 2 + Math.random() * 6); } }, [5, 5]);
-  const yard = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), new THREE.MeshLambertMaterial({ color: 0xffe2c4, map: dirt })); yard.rotation.x = -Math.PI / 2; yard.position.set(0, 0, -4.3); Y.add(yard);
+  // דשא ליד הבית שמתמזג בחול ככל שמתקרבים לים (מערב = שמאל בטקסטורה)
+  const dirt = canvasTex(1024, 512, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#d9bd8b'); g.addColorStop(0.2, '#d2b583'); g.addColorStop(0.48, '#8d9350'); g.addColorStop(1, '#6f8a42'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 22000; i++) { const px = Math.random() * w, py = Math.random() * h, grassy = Math.random() < Math.min(1, Math.max(0, (px / w - 0.18) * 2.6)); // כתמים: הגבול בין הדשא לחול לא ישר
+      x.fillStyle = grassy ? `rgba(${75 + Math.random() * 45},${112 + Math.random() * 40},52,0.55)` : `rgba(${205 + Math.random() * 40},${178 + Math.random() * 35},${120 + Math.random() * 30},0.55)`; x.beginPath(); x.ellipse(px, py, 1 + Math.random() * 1.4, 2 + Math.random() * 4, Math.random() - 0.5, 0, 7); x.fill(); }
+  });
+  const yard = new THREE.Mesh(new THREE.PlaneGeometry(13, 11), new THREE.MeshLambertMaterial({ color: 0xfff1dc, map: dirt, userData: { raw: true } })); yard.rotation.x = -Math.PI / 2; yard.position.set(0, 0, -4.3); Y.add(yard);
   const asph = new THREE.Mesh(new THREE.PlaneGeometry(300, 300, 24, 24), new THREE.MeshLambertMaterial({ color: 0x6d625e })); asph.rotation.x = -Math.PI / 2; asph.position.y = -0.02; Y.add(asph);
+  { const sand = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#d9bd8b'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,235,190,0.6)' : 'rgba(150,115,70,0.35)'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, [5, 20]);
+    const flat = (wd, d, m, x, y, z) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(wd, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); Y.add(p); return p; };
+    flat(9, 40, new THREE.MeshLambertMaterial({ color: 0xfff1dc, map: sand, userData: { raw: true } }), -11, -0.006, -4);
+    W.seaNear = flat(60, 90, new THREE.MeshBasicMaterial({ color: 0x6d8f8f }), -45.4, 0.004, -4);
+    W.foam = flat(0.35, 60, new THREE.MeshBasicMaterial({ color: 0xf4efe4, transparent: true, opacity: 0.8 }), -15.5, 0.012, -4); }
   // שביל בטון מהמדרגות לסירה
   const tileM = toon(0xbdb3a3);
   for (let i = 0; i < 5; i++) Y.add(box(0.7, 0.03, 0.5, tileM, [0.1 * Math.sin(i), 0.015, -0.6 - i * 0.65]));
@@ -56,6 +66,9 @@ export function buildWorld(scene) {
   const wallM = toon(0xe3d3b8), trimM = toon(0x7d5a3c);
   Y.add(box(13, 3.4, 0.3, wallM, [0, 1.7, 1.05]));
   Y.add(box(13.2, 0.15, 0.5, toon(0xb98b65), [0, 3.45, 1.0]));
+  // חצי צריף: קרשים עומדים, כל אחד בגוון אחר, וגג פח
+  { const tones = [0xc99b6a, 0xbf8f5e, 0xd4ab7c, 0xb6875a].map(c => toon(c)); for (let i = 0; i < 43; i++) Y.add(box(0.27, 3.36, 0.012, tones[(i * 7) % 4], [-6.3 + i * 0.3, 1.7, 0.898]));
+    const tin = [toon(0x9aa0a0, { metalness: 0.3 }), toon(0x8a5a44)]; for (let i = 0; i < 44; i++) { const t = box(0.29, 0.05, 0.75, tin[i % 9 === 4 ? 1 : 0], [-6.45 + i * 0.3, 3.56 + (i % 2) * 0.025, 0.85]); t.rotation.x = -0.18; Y.add(t); } }
   Y.add(box(0.95, 2.05, 0.06, toon(0xa8553a), [0, 1.03, 0.88], 1.02)); // דלת
   Y.add(box(0.06, 0.04, 0.06, toon(0xd8b25a), [0.36, 1.0, 0.84]));
   [[0, 0.11, 0.55, 1.4, 0.22, 0.7], [0, 0.32, 0.67, 1.3, 0.2, 0.46], [0, 0.52, 0.8, 1.2, 0.2, 0.2]].forEach(([x, y, z, w, h, d]) => Y.add(box(w, h, d, toon(0xb8aea0), [x, y, z], 1.01)));
@@ -108,10 +121,16 @@ export function buildWorld(scene) {
   shirts.forEach((c, i) => { const s = new THREE.Mesh(shirtG, toon(c)); s.position.set(6.34, 1.36, -2.95 - i * 0.62); s.rotation.order = 'YXZ'; s.rotation.y = -Math.PI / 2; rack.add(s, box(0.11, 0.035, 0.035, peg, [6.33, 1.66, s.position.z])); W.laundry.push(s); });
   Y.add(rack);
 
+  W.puddles = new THREE.Group(); Y.add(W.puddles); W.puddles.visible = false;
+  { const water = new THREE.MeshBasicMaterial({ color: 0x34487a, transparent: true, opacity: 0.55, depthWrite: false }), shine = new THREE.MeshBasicMaterial({ color: 0xa9bce8, transparent: true, opacity: 0.45, depthWrite: false });
+    [[0.9, -1.5, 0.42], [-1.1, -2.2, 0.3], [2.6, -3.0, 0.55], [-3.0, -3.6, 0.4], [3.4, -6.4, 0.35], [-0.3, -0.9, 0.2]].forEach(([x, z, r]) => { const p = new THREE.Mesh(new THREE.CircleGeometry(r, 18), water); p.rotation.x = -Math.PI / 2; p.scale.y = 0.6; p.position.set(x, 0.035, z); const h = new THREE.Mesh(new THREE.CircleGeometry(r * 0.3, 12), shine); h.position.set(-r * 0.3, r * 0.35, 0.002); h.scale.y = 0.5; p.add(h); W.puddles.add(p); }); }
+  // מרק קובה על אדן החלון של אמא
+  { const pot = new THREE.Group(); pot.position.set(1.95, 1.11, 0.74); const m = toon(0x8f2f26), c = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.17, 18), m); c.position.y = 0.085; const soup = new THREE.Mesh(new THREE.CircleGeometry(0.115, 18), toon(0xc8571f)); soup.rotation.x = -Math.PI / 2; soup.position.y = 0.172;
+    pot.add(c, soup, box(0.34, 0.025, 0.035, m, [0, 0.14, 0])); W.steam = [0, 1, 2].map(i => { const s = glow('rgba(255,244,230,', 0.16); s.material.opacity = 0.25; s.position.y = 0.26 + i * 0.1; pot.add(s); return s; }); Y.add(pot); }
   // ---------- גדר, שער לרחוב (מערב, לים) ושער צפוני ----------
   const fenceM = toon(0xd8d0c2), fenceG = new THREE.BoxGeometry(0.12, 1.4, 0.12);
   const wallSeg = (x1, z1, x2, z2) => { const len = Math.hypot(x2 - x1, z2 - z1); const m = box(len, 1.3, 0.18, fenceM, [(x1 + x2) / 2, 0.65, (z1 + z2) / 2], 1.01); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); Y.add(m); };
-  wallSeg(-6.5, 0.9, -6.5, -3.2); wallSeg(-6.5, -4.6, -6.5, -9.8); // מערב, עם פתח
+  [0.6, -0.9, -2.4, -3.1, -4.7, -6.2, -7.7, -9.2].forEach((z, i) => Y.add(box(0.09, i % 2 ? 0.42 : 0.55, 0.09, toon(0x8a6f55), [-6.5, 0.22, z], 1.04))); // מערב: רק עמודים נמוכים, הים מעבר להם
   wallSeg(-6.5, -9.8, 2.2, -9.8); wallSeg(3.6, -9.8, 6.5, -9.8); // צפון, עם פתח
   wallSeg(6.5, -9.8, 6.5, 0.9);
   // חתול ישן על הגדר
@@ -128,11 +147,10 @@ export function buildWorld(scene) {
   const addBlock = (x, z, w, d, h, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [toon(blockCols[Math.abs(Math.round(x + z)) % 4], { board: 0 }), toon(blockCols[1], { board: 0 }), toon(0x9b8f80), toon(0x9b8f80), toon(0xe9d6b4, { map: winT, board: 0 }), toon(0xe9d6b4, { map: winT, board: 0 })]); m.position.set(x, h / 2, z); m.rotation.y = ry; Y.add(m); };
   for (let i = 0; i < 6; i++) addBlock(-14 + i * 6.5, -27, 4.5, 4, 5 + (i % 3) * 2, 0);
   for (let i = 0; i < 4; i++) addBlock(22, -16 + i * 7, 4, 5, 6 + (i % 2) * 2, Math.PI / 2);
-  for (let i = 0; i < 3; i++) addBlock(-16, -18 + i * 6.5, 4, 4, 4, Math.PI / 2); // מערב: נמוכים, כדי שהים ייראה
   const poleWood = toon(0x5b4636);
   [[-8, -11], [4, -11.5], [12, -11.5]].forEach(([x, z]) => { Y.add(box(0.14, 6, 0.14, poleWood, [x, 3, z])); Y.add(box(1.2, 0.08, 0.08, poleWood, [x, 5.6, z])); });
   const bushM = [toon(0x557f3c), toon(0x4a7036), toon(0x6a8f45)];
-  for (let i = 0; i < 40; i++) { const a = Math.random(), x = -12 + a * 26, z = -11 - Math.random() * 5; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + Math.random() * 1.2, 1), bushM[i % 3]); b.position.set(x, 0.6 + Math.random() * 1.5, z); b.scale.y = 0.8 + Math.random() * 0.8; b.userData.old = 'green'; Y.add(b); }
+  for (let i = 0; i < 40; i++) { const a = Math.random(), x = -6 + a * 20, z = -11 - Math.random() * 5; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + Math.random() * 1.2, 1), bushM[i % 3]); b.position.set(x, 0.6 + Math.random() * 1.5, z); b.scale.y = 0.8 + Math.random() * 0.8; b.userData.old = 'green'; Y.add(b); }
   for (let i = 0; i < 20; i++) { const z = -10 + Math.random() * 12, x = 8 + Math.random() * 4; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + Math.random(), 1), bushM[i % 3]); b.position.set(x, 0.7 + Math.random() * 1.2, z); b.userData.old = 'green'; Y.add(b); }
 
   // ---------- שלטים ומקומות: לאן אפשר ללכת ----------
@@ -143,7 +161,7 @@ export function buildWorld(scene) {
     dana: new THREE.Vector3(0.45, 0.63, 0.6), // הטלפון שנשאר על המדרגה
   };
   const sign = (text, pos, ry) => { const t = canvasTex(512, 160, (x) => { x.fillStyle = '#caa06a'; x.fillRect(0, 0, 512, 160); x.strokeStyle = '#5a3218'; x.lineWidth = 6; x.strokeRect(14, 14, 484, 132); x.fillStyle = '#4a2612'; x.font = "700 84px 'Amatic SC', Heebo"; x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 82); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.4), toon(0xffffff, { map: t })); m.position.copy(pos); m.rotation.y = ry; Y.add(m); Y.add(box(0.05, pos.y, 0.05, poleM, [pos.x, pos.y / 2 - 0.2, pos.z - 0.02])); };
-  sign('← לחוף · 600 מ׳', new THREE.Vector3(-7.2, 2.1, -5.0), Math.PI / 2);
+  sign('← לים', new THREE.Vector3(-7.2, 2.1, -5.0), Math.PI / 2);
   sign('רחוב הנגרים', new THREE.Vector3(4.2, 2.1, -10.2), 0);
 
   return W;

@@ -96,7 +96,7 @@ export function buildCemetery() {
     if (line) { x.font = '600 64px "Frank Ruhl Libre", serif'; x.fillStyle = '#2f2c27'; const out = wrap(line, 470), all = line.length * progress; let n = 0; out.forEach((s, i) => { const k = Math.max(0, Math.min(1, (all - n) / s.length)); n += s.length; if (k <= 0) return; const w = x.measureText(s).width, y = at + (i - (out.length - 1) / 2) * 76 + 18; x.save(); x.beginPath(); x.rect(256 + w / 2 - w * k, y - 60, w * k + 4, 80); x.clip(); x.globalAlpha = 0.6; x.fillStyle = '#fff'; x.fillText(s, 258, y + 2); x.globalAlpha = 1; x.fillStyle = '#2f2c27'; x.fillText(s, 256, y); x.restore(); }); } // נחרת מימין לשמאל
     tex.needsUpdate = true;
   };
-  engrave.rows = []; engrave.rowY = i => 350 + i * 158; engrave.rowZ = i => -7.18 + engrave.rowY(i) / 1024 * 1.96; // שורות בעיפרון שמחכות לבחירה
+  engrave.rows = []; engrave.step = 158; engrave.rowY = i => 350 + i * engrave.step; engrave.rowZ = i => -7.18 + engrave.rowY(i) / 1024 * 1.96; // שורות בעיפרון שמחכות לבחירה
   engrave('');
   // זרים ואבנים קטנות על המצבה
   for (let i = 0; i < 5; i++) g.add(box(0.06, 0.05, 0.06, W(0x9a958a), [-0.36 + i * 0.18, 0.42, -5.27]));
