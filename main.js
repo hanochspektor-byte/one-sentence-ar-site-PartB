@@ -248,7 +248,7 @@ const tapOrTime = ms => Promise.race([sleep(ms), new Promise(r => (waitTap = r))
 
 // ---------- קולות ----------
 // כל משפט מוקלט מראש (vo/*.mp3, הרשימה ב־vo/list.json לפי דובר|טקסט). אין הקלטה? הבועה מוצגת לפי זמן קריאה
-let VO = {}; fetch('./vo/list.json?v=31').then(r => r.json()).then(j => { VO = j; }).catch(() => { });
+let VO = {}; fetch('./vo/list.json?v=32').then(r => r.json()).then(j => { VO = j; }).catch(() => { });
 const VOICE = { momYoung: 'mom', danaPast: 'dana' }, WHO = { 'מאיר': 'meir', 'דנה': 'dana', 'אמא': 'mom', 'נדב': 'nadav' }, voBuf = new Map();
 const voRaw = new Map(); // כל ההקלטות יורדות ברקע מיד בהתחלה, כדי שאף משפט לא יישאר בלי קול
 async function voPrefetch() { const all = Object.values(VO).map(v => v[0]); const next = async () => { while (all.length) { const f = all.shift(); if (!voRaw.has(f)) try { voRaw.set(f, await (await fetch(`./vo/${f}.mp3`)).arrayBuffer()); } catch (e) { } } }; await Promise.all([next(), next(), next()]); }
@@ -620,7 +620,7 @@ function updateChest(dt) { if (chest.open && shed.userData.k === 1) chest.lock.v
   if (chestNear() && !TOUCH && hands) { chestHand(dt); if (!slot.told && chestT > 7 && !slot.i && !slot.k) { slot.told = true; toast('🖐️', 'להראות למנעול מספר, עם האצבעות', true); } }
   if (!chestNear()) return; chestT += dt * (window.__fast || 1); if (!stuck() && !pend?.chest) pendT = performance.now(); // מי שעסוק בארגז לא תקוע
   // עזרה שמתגברת: מה סופרים, ואחר כך גלגל אחרי גלגל נעצר לבד על המספר הנכון. אי אפשר להיתקע כאן
-  chestHelp += dt * (window.__fast || 1); if (chestSaid < 1 && chestHelp > 30) { chestSaid = 1; toast('🔢', 'לספור בחצר: מדרגות, חולצות, עציצים', true); }
+  chestHelp += dt * (window.__fast || 1); if (chestSaid < 1 && chestHelp > 30) { chestSaid = 1; toast('🔢', 'לספור בחצר: חולצות, עציצים', true); }
   for (const [n, at] of [[2, 70], [3, 100], [4, 130]]) if (chestSaid === n - 1 && chestHelp > at) { chestSaid = n; const k = chest.kept.indexOf(false); if (k < 0) break; chest.kept[k] = true; chest.set(k, CODE[k][1]); knock(); while (slot.i < 3 && chest.kept[slot.i]) slot.i++; if (chest.right()) openChest(); } }
 const extras = () => [...NOTES.filter(noteOpen).map(n => n.tg), ...(chestNear() && TOUCH ? DIALS : [])];
 function updateNotes(dt, t) {
@@ -633,7 +633,7 @@ function setGoal(t) { $('hud-goal').textContent = t; if (t) drawHud(); }
 async function mission(title, text) { const el = $('mission'); $('mission-t').textContent = title; $('mission-x').textContent = text; el.classList.add('on'); sfx.ok(); await tapOrTime(readMs(text)); el.classList.remove('on'); await sleep(500); }
 const REMEMBER = { sail: 'אמא תזכור שהזמנת אותה לעלות', stay: 'אמא תזכור שנשארת איתה', sand: 'יוסף יזכור שנתת לקרש שעה', pocket: 'הבלוק של אבא איתך עכשיו', sold: 'נדב סומך על לחיצת היד', wait: 'נדב יחכה עד הבוקר', defend: 'דנה תזכור שהתגוננת', listen: 'דנה תזכור שהקשבת' };
 // שורה אפשרית לאבן: מה ששיחה אחת לימדה על אבא. בסוף בוחרים מביניהן מה לחרוט
-// השאלה שמושכת את כל הסיפור: למה הסירה לא ירדה למים? לכל אחד יש תשובה אחרת, ובכל משחק שומעים רק 2 מתוך 4
+// השאלה שמושכת את כל הסיפור: למה הסירה לא ירדה למים? לכל אחד יש תשובה אחרת, ובכל משחק שומעים רק אחד מתוך 4
 const WHYNOT = { mom: 'כי אמא לא יודעת לשחות', yosef: 'כי הוא אהב לבנות, לא לשוט', nadav: 'כי הוא שמר אותה בשבילי, אם אפול', dana: 'כי הוא חיכה שאבוא לדחוף' }, WHOSE = { mom: 'אמא', yosef: 'יוסף', nadav: 'נדב', dana: 'דנה' };
 // המדף: מה שהתגלה בכל המשחקים נשמר במכשיר
 const SHELF = { why: [], ends: [], notes: [], runs: 0 }; try { Object.assign(SHELF, JSON.parse(localStorage.getItem('uri-shelf') || '{}')); } catch (e) { }
@@ -642,8 +642,7 @@ const gotLine = async k => { S.lines.push(k); const got = k !== 'dana' || S.dana
 const remember = k => { if (REMEMBER[k]) setTimeout(() => toast('🧭', REMEMBER[k]), 600); return k; };
 
 
-// הטלפון: פתק נכתב אות אחר אות
-async function typeNote(text, o = {}) { const n = { text: '', draft: true, ...o }; phone.notes.push(n); for (let i = 1; i <= text.length; i++) { n.text = text.slice(0, i); if (i % 2 === 0 || i === text.length) phone.draw(); await sleep(38); } return n; }
+// הטלפון: הפתק
 function addNote(time, text) { phone.time = time; phone.notes.push({ text: time + '  ' + text }); phone.draw(); }
 
 // =====================================================================
@@ -660,10 +659,7 @@ async function opening() {
   await voice('מאיר', 'אני חורט מחר את המצבה של אבא שלך.');
   await voice('מאיר', 'חסרה לי שורה אחת. עד 8:00 בבוקר.');
   phone.mode = 'notes'; addNote('18:30', 'שורה אחת למצבה של אבא, עד 8:00.');
-  for (const d of ['אב ובעל אהוב.', 'איש משפחה.']) { // שורות שמתאימות לכולם. מוחקים
-    const n = await typeNote(d, { deletable: true }); await sleep(300);
-    await gesture(phone.at('draft'), { kind: 'scrub', r: 0.36, strokes: d === 'איש משפחה.' ? 4 : 5, ready: () => phone.up > 0.9, snd: () => sfx.paper(), hint: ['✍️', 'סתמי מדי. לקשקש על המשפט'], live: k => { n.scrib = k; phone.draw(); } }); n.struck = true; n.deletable = false; phone.draw(); await sleep(300);
-  }
+  await sleep(2200);
   phone.lower(); await sleep(300);
   await mission('עד 8:00 בבוקר צריך שורה לאבן. ומה כותבים, אם לא יודעים', 'למה הסירה אף פעם לא ירדה למים?'); setGoal('לגלות למה הסירה לא ירדה למים');
   const mom = person('mom', new THREE.Vector3(0.25, 0.62, 0.72));
@@ -679,11 +675,12 @@ async function opening() {
 // הסככה נעולה. בפנים הסירה, והארגז של אבא עם הפנס. בלעדיו אי אפשר לקרוא בלילה מה אבא כתב בתוך הסירה
 async function chestTask() {
   if (!chest.open) {
+    chest.kept[0] = true; chest.set(0, CODE[0][1]); slot.i = 1; // הספרה של המדרגות כבר מסובבת
     if (!look.gyro) aim(chest.lock.getWorldPosition(lockAt), -0.25);
     setGoal('לפתוח את הסככה של אבא'); await mission('הסככה של אבא', 'נעולה. הסירה בפנים, והמספרים בחצר.');
     if (!chest.open) await goTo(new THREE.Vector3(0, 0, -1.15), { r: 0.6 });
     if (!look.gyro) aim(chest.lock.getWorldPosition(lockAt), -0.3);
-    await new Promise(r => { const me = pend = { tap: () => { chest.set(0, 3); chest.set(1, 4); chest.set(2, 2); openChest(); }, hint: ['🔢', 'כמה מדרגות? כמה חולצות? כמה עציצים?'], chest: true }, iv = setInterval(() => { if (chest.open) { clearInterval(iv); if (pend === me) pend = null; r(); } }, 150); });
+    await new Promise(r => { const me = pend = { tap: () => { chest.set(0, 3); chest.set(1, 4); chest.set(2, 2); openChest(); }, hint: ['🔢', 'כמה חולצות? כמה עציצים?'], chest: true }, iv = setInterval(() => { if (chest.open) { clearInterval(iv); if (pend === me) pend = null; r(); } }, 150); });
     await sleep(1900); if (!look.gyro) aim(boat.position.clone().setY(0.6), -0.3); await sleep(2200); // הסירה מתגלה
   }
   if (S.torch) return; if (!look.gyro) aim(chest.g.position.clone().setY(0.55), -0.4);
@@ -709,7 +706,7 @@ async function pickVisit() {
   if (!has('nadav')) { const p = person('nadav', W.spots.nadav); face(p, rig.position); p.userData.wave = 1; opts.push({ id: 'nadav', obj: p, walk: new THREE.Vector3(-6.0, 0, -3.9), at: W.spots.nadav, r: 0.55, mh: 2.5, h: 2.3, t: 'נדב?', radius: 0.9 }); }
   if (!has('mom')) { momWindow.visible = true; opts.push({ id: 'mom', obj: momWindow, at: new THREE.Vector3(2.25, 0, 0.45), r: 0.6, mh: 2.35, h: 0.6, t: 'אמא?', radius: 0.8 }); }
   if (!has('dana')) { danaPhone.visible = true; opts.push({ id: 'dana', obj: danaPhone, walk: new THREE.Vector3(W.spots.dana.x, 0, -0.1), at: W.spots.dana.clone().setY(0.63), r: 0.25, mh: 0.4, h: 0.25, t: 'דנה?', radius: 0.4 }); }
-  setGoal(S.met.length ? 'לשאול עוד אחד: למה היא לא ירדה למים?' : 'לשאול מישהו: למה היא לא ירדה למים?');
+  setGoal('לשאול מישהו: למה היא לא ירדה למים?');
   const k = await choose(opts);
   S.met.push(k); setGoal('לגלות למה הסירה לא ירדה למים');
   await fade(AT() + ' · ' + PLACE[k]);
@@ -934,10 +931,10 @@ async function night() {
   setTime('dark'); S.alone = true; aim(new THREE.Vector3(-3, 0.6, -4.2), -0.25);
   phone.g.visible = false; torch.intensity = 9; pencilBoard.visible = true; sfx.tap(); if (hands) toast('🔦', 'היד מכוונת את הפנס של אבא'); await sleep(1200);
   const L = pencilBoard.userData, LBL = { sea: 'ים', film: 'סרט', army: 'גיוס', pesach: 'פסח' };
-  for (let i = 0; i < 2; i++) { // מאירים שורה שאבא כתב, ונכנסים לזיכרון
-    const left = ['sea', 'film', 'army', 'pesach'].filter(k => !S.memories.includes(k)); setGoal(i ? 'להאיר עוד שורה' : 'להאיר שורה שאבא כתב');
-    setTimeout(() => { if (stuck()) L.glow = left; }, HELP_MS + 100); L.glow = null;
-    const k = await choose(left.map(id => ({ id, obj: L[id], bare: true, t: LBL[id], radius: 0.09, dwell: 1.8 }))); L.glow = null; L[k].material.emissive.set(0x3a3020);
+  { // מאירים שורה אחת שאבא כתב, ונכנסים לזיכרון
+    const ids = ['sea', 'film', 'army', 'pesach']; setGoal('להאיר שורה שאבא כתב');
+    setTimeout(() => { if (stuck()) L.glow = ids; }, HELP_MS + 100); L.glow = null;
+    const k = await choose(ids.map(id => ({ id, obj: L[id], bare: true, t: LBL[id], radius: 0.09, dwell: 1.8 }))); L.glow = null; L[k].material.emissive.set(0x3a3020);
     await jigsaw(k); await MEM[k](); await backToBoat();
   }
   await lastScrew();
@@ -988,10 +985,10 @@ const FATE = {
   // המנוף עוקב אחרי היד: מרימים, והסירה באוויר בפעם הראשונה בחייה
   async sold(mom, drv) {
     sfx.engine(true); const from = boat.position.clone(), top = new THREE.Vector3(0.6, 2.6, -6.0), bed = new THREE.Vector3(1.4, 0.65, -8.8), h = new THREE.Object3D(); h.position.set(0, 0.8, -3.4); W.yard.add(h); if (!look.gyro) aim(new THREE.Vector3(0.2, 1.4, -5), 0);
-    await gesture(h, { r: 0.4, dir: [0, 1], need: 0.6, hint: ['✋', 'להרים את היד. המנוף עוקב אחריה'], live: k => { boat.position.lerpVectors(from, top, k); boat.rotation.z = Math.sin(k * 9) * 0.03; truck.crane.rotation.z = 0.5 + k * 0.3; } }); W.yard.remove(h); boat.rotation.z = 0;
+    await gesture(h, { r: 0.4, dir: [0, 1], need: 0.45, hint: ['✋', 'להרים את היד. המנוף עוקב אחריה'], live: k => { boat.position.lerpVectors(from, top, k); boat.rotation.z = Math.sin(k * 9) * 0.03; truck.crane.rotation.z = 0.5 + k * 0.3; } }); W.yard.remove(h); boat.rotation.z = 0;
     face(mom, boat.position); await say(mom, 'לפחות הייתה באוויר.');
-    await tween(2000, k => { boat.position.lerpVectors(top, bed, k); truck.crane.rotation.z = 0.8 - k * 0.3; }); drv.visible = false;
-    const t0 = truck.g.position.clone(); W.yard.attach(boat); truck.g.attach(boat); await tween(3000, k => truck.g.position.set(t0.x + k * 18, 0, t0.z)); sfx.engine(false);
+    await tween(1200, k => { boat.position.lerpVectors(top, bed, k); truck.crane.rotation.z = 0.8 - k * 0.3; }); drv.visible = false;
+    const t0 = truck.g.position.clone(); W.yard.attach(boat); truck.g.attach(boat); await tween(1800, k => truck.g.position.set(t0.x + k * 18, 0, t0.z)); sfx.engine(false);
   },
   // מכסים אותה בחזרה, ביד
   async yard(mom, drv) {
@@ -1009,10 +1006,10 @@ const FATE = {
     const NM = { yosef: 'יוסף', nadav: 'נדב', dana: 'דנה' }, came = CAME(), AT = { dana: [0.95, 0.52], yosef: [-0.35, 0.42], nadav: [1.0, 2.5] }, crew = came.map(k => { const q = person(k, new THREE.Vector3(boat.position.x + AT[k][0], 0, AT[k][1])); q.rotation.y = -Math.PI / 2 + (AT[k][1] < 1.5 ? 0.35 : -0.35); return q; });
     await unfade(); if (came.length) toast('🤝', andList(came.map(k => NM[k])) + (came.length > 1 ? ' באו לדחוף איתך' : k1(came[0]) + ' לדחוף איתך')); await say(m2, 'הוא חיכה שתבוא לדחוף.'); crew.forEach(q => { q.userData.push = 1; q.userData.mood = 'firm'; });
     const x0 = boat.position.x, PUSH = ['🌊', 'לדחוף את הסירה עם הגל']; let prog = 0, v = 0, snd = 0, wt = 0, wave = false;
-    await hold(boat.userData.hull, (dt, mv) => { if (dt > 50) { boat.position.x = x0 - 4.2; return 1; } v += ((wave ? 0.24 + 0.05 * crew.length + Math.min(mv, 0.1) : 0.02) - v) * 0.15; prog += v * dt; snd += dt; if (snd > 0.55) { snd = 0; noise(0.4, 400, 0.08, 0.6); navigator.vibrate?.(18); } boat.position.x = x0 - 4.2 * Math.min(1, prog); rig.position.x = boat.position.x + 2.2; crew.forEach((q, i) => { q.position.x = boat.position.x + AT[came[i]][0]; q.userData.walk = wave && v > 0.12 ? 1 : 0; }); return prog; }, PUSH, 1.6, dt => { wt += Math.min(dt, 0.2); const w = wt % 4 > 1.9; if (w !== wave) { wave = w; if (w) { noise(1.6, 500, 0.16, 0.5, 'lowpass'); navigator.vibrate?.(40); } } boat.position.y += ((wave ? 0.09 : 0) - boat.position.y) * 0.1; });
+    await hold(boat.userData.hull, (dt, mv) => { if (dt > 50) { boat.position.x = x0 - 4.2; return 1; } v += ((wave ? 0.24 + 0.05 * crew.length + Math.min(mv, 0.1) : 0.02) - v) * 0.15; prog += v * dt * 1.7; snd += dt; if (snd > 0.55) { snd = 0; noise(0.4, 400, 0.08, 0.6); navigator.vibrate?.(18); } boat.position.x = x0 - 4.2 * Math.min(1, prog); rig.position.x = boat.position.x + 2.2; crew.forEach((q, i) => { q.position.x = boat.position.x + AT[came[i]][0]; q.userData.walk = wave && v > 0.12 ? 1 : 0; }); return prog; }, PUSH, 1.6, dt => { wt += Math.min(dt, 0.2); const w = wt % 4 > 1.9; if (w !== wave) { wave = w; if (w) { noise(1.6, 500, 0.16, 0.5, 'lowpass'); navigator.vibrate?.(40); } } boat.position.y += ((wave ? 0.09 : 0) - boat.position.y) * 0.1; });
     floatBoat = true; setSea(2); crew.forEach(q => { q.userData.push = q.userData.walk = 0; q.userData.mood = 'joy'; q.userData.wave = 1; }); m2.userData.reach = 0; if (m2.userData.gift?.shirt) m2.userData.gift.shirt.visible = false;
     if (S.mom === 'sail') { await walk(m2, [new THREE.Vector3(4.0, -0.3, 2.4)], 1.0); m2.parent.remove(m2); boat.add(m2); m2.position.set(-1.0, 0.35, 0); m2.rotation.y = Math.PI / 2; await say(m2, 'אל תזיז. אני עולה.'); }
-    await sleep(2200);
+    await sleep(1400);
   },
 };
 let floatBoat = false;
@@ -1077,7 +1074,7 @@ const ENDS = { sold: 'מול הים, במסעדה', yard: 'נשארה בחצר',
 // מה גילית ומה עוד מחכה. מה שלא נשמע עדיין מופיע כסימן שאלה
 function shelfHTML(run) {
   const tag = (on, who, t) => `<li class="${on ? 'on' : ''}"><b>${who}</b>${on ? t : '?'}</li>`, W_ = Object.keys(WHYNOT), miss = W_.filter(k => !SHELF.why.includes(k)).length;
-  return `<p class="q">למה הסירה לא ירדה למים?</p><ul>${W_.map(k => tag((run ? S.why : SHELF.why).includes(k) || SHELF.why.includes(k), WHOSE[k], WHYNOT[k])).join('')}</ul><p class="q">סופים: ${Object.keys(ENDS).map(k => SHELF.ends.includes(k) ? ENDS[k] : '?').join(' · ')}</p><p class="q">משפטים של אבא על העץ: ${SHELF.notes.length} מתוך 8</p>${run && miss ? `<p class="more">${miss === 1 ? 'נשארה סיבה אחת שלא שמעת.' : `נשארו ${miss} סיבות שלא שמעת.`} שני אנשים אחרים יספרו משהו אחר.</p>` : ''}`;
+  return `<p class="q">למה הסירה לא ירדה למים?</p><ul>${W_.map(k => tag((run ? S.why : SHELF.why).includes(k) || SHELF.why.includes(k), WHOSE[k], WHYNOT[k])).join('')}</ul><p class="q">סופים: ${Object.keys(ENDS).map(k => SHELF.ends.includes(k) ? ENDS[k] : '?').join(' · ')}</p><p class="q">משפטים של אבא על העץ: ${SHELF.notes.length} מתוך 8</p>${run && miss ? `<p class="more">${miss === 1 ? 'נשארה סיבה אחת שלא שמעת.' : `נשארו ${miss} סיבות שלא שמעת.`} אדם אחר יספר משהו אחר.</p>` : ''}`;
 }
 async function finale() {
   await stone(); await farewell(); outro(await palmScene());
@@ -1243,7 +1240,7 @@ async function prologue() {
   const grip = new THREE.Object3D(); grip.position.set(-0.9, 0.02, 0); frame.plank.add(grip);
   const pm = marker(new THREE.Vector3(-0.7, 0.97, -3.0), 0.18, 0.3); let prog = 0, k = 0, said = 0;
   let kt = 0, tot = 0, good = 0;
-  await hold(grip, dt => { prog += Math.min(dt, 99) / 6.5; k += dt; if (k > 0.62) { k = 0; knock(); navigator.vibrate?.(12); frame.plank.position.y = 0.944; setTimeout(() => (frame.plank.position.y = 0.95), 70); } if (!said && prog > 0.4) { said = 1; say(d, 'ככה. אתה יודע מה זה יהיה? צד שמאל של הסירה.'); } return prog; }, ['✋', 'הקרש זז. להישאר עם היד על העיגול'], 0.12,
+  await hold(grip, dt => { prog += Math.min(dt, 99) / 4.5; k += dt; if (k > 0.62) { k = 0; knock(); navigator.vibrate?.(12); frame.plank.position.y = 0.944; setTimeout(() => (frame.plank.position.y = 0.95), 70); } if (!said && prog > 0.4) { said = 1; say(d, 'ככה. אתה יודע מה זה יהיה? צד שמאל של הסירה.'); } return prog; }, ['✋', 'הקרש זז. להישאר עם היד על העיגול'], 0.12,
     (dt, on) => { if (dt > 5) return; if (on || kt) { kt += dt; tot += dt; if (on) good += dt; } grip.position.x = -0.9 + 0.42 * Math.sin(kt * 0.75) * Math.min(1, kt / 2); pm.position.x = grip.position.x + 0.2; frame.plank.rotation.z += ((on ? 0 : 0.035 * Math.sin(kt * 5)) - frame.plank.rotation.z) * Math.min(1, dt * 6); });
   frame.plank.rotation.z = 0; S.plank = tot ? Math.round(100 * good / tot) : 100;
   unmark(pm); frame.plank.position.y = 0.95; d.userData.work = 0;
@@ -1251,10 +1248,7 @@ async function prologue() {
   await walk(d, [new THREE.Vector3(0.45, 0, -2.4)], 1.1); face(d, rig.position); d.userData.reach = 1;
   toast('📏', `הקרש ישר ב־${S.plank}%`); await say(d, S.plank >= 80 ? 'ישר.' : 'קצת עקום. גם אני התחלתי ככה.');
   await say(d, ALLDONE);
-  await say(d, 'הצלע הראשונה. תן לי רגע את העיפרון.');
-  if (!look.gyro) aim(new THREE.Vector3(0.4, 1.2, -2.4), -0.12);
-  const palm = new THREE.Object3D(); palm.position.set(-0.2, 1.2, 0.5); d.add(palm); const hm = marker(d.position.clone().setY(0.98).add(new THREE.Vector3(-0.5, 0, 0.1)), 0.16, 0.35);
-  await give(palm, { hint: ['🖐️', 'להגיע ליד של אבא ולפתוח את היד'] }); unmark(hm); dropItem(); d.remove(palm); d.userData.reach = 0;
+  await say(d, 'הצלע הראשונה. תן לי רגע את העיפרון.'); dropItem(); sfx.paper(); d.userData.reach = 0;
   await walk(d, [new THREE.Vector3(1.0, 0, -2.4), new THREE.Vector3(1.75, 0, -2.9), new THREE.Vector3(1.0, 0, -3.5), new THREE.Vector3(0.35, 0, -3.5)], 2.2); face(d, new THREE.Vector3(-0.3, 0, -2.9));
   d.userData.reach = 1; await move(new THREE.Vector3(-0.55, KID, -2.25), 1300); await lookFor(ribNote, -0.5); sfx.paper();
   await tween(1800, e => { ribNote.material.opacity = e; }); d.userData.reach = 0; await sleep(1800); face(d, rig.position);
@@ -1271,30 +1265,15 @@ async function prologue() {
 let lidK = 1; // 1 = פקוחות, 0 = עצומות
 function setLids(k) { lidK = k; const el = $('lids'); el.style.setProperty('--o', k); el.style.visibility = k > 0.995 ? 'hidden' : 'visible'; canvas.style.filter = k > 0.995 ? '' : `blur(${((1 - k) * 9).toFixed(1)}px)`; }
 async function lids(to, dur) { const a = lidK; await tween(dur, e => setLids(a + (to - a) * e)); setLids(to); }
-async function wake() {
-  setTime('dusk'); setPlace('living'); still = true; living.morning(true);
-  rig.position.set(0.3, 0.72, 1.45); aim(new THREE.Vector3(0.1, 1.2, -3), 0.35); // שוכב על הספה
-  const item = new THREE.Group(); item.position.set(0.05, 0.47, 0.55); pencil.rotation.set(Math.PI / 2, 0, 0.9); item.add(pencil); item.scale.setScalar(2); living.g.add(item);
-  await sleep(1300); // חושך. רק הים
-  await lids(0.22, 1100); await sleep(350); await lids(0, 300); await sleep(700);
-  await lids(0.5, 900); await sleep(300); await lids(0.04, 240); await sleep(260); await lids(1, 1300);
-  await move(new THREE.Vector3(0.3, 1.05, 1.5), 1500, false); if (!look.gyro) aim(new THREE.Vector3(0.05, 0.6, 0.2), -0.42);
-  // העיפרון מהחלום מונח על השולחן
-  await take(item); sfx.paper(); living.g.remove(item); pencil.rotation.set(0, 0, 0); holdItem(pencil, { len: 0.137 }); await sleep(2200); dropItem();
-  // לקום, ולצאת
-  await move(new THREE.Vector3(0.9, 1.74, 0.6), 1500); if (!look.gyro) aim(living.door.getWorldPosition(new THREE.Vector3()), -0.08);
-  await new Promise(r => { const fin = () => { stop(); if (pend === me) pend = null; r(); }, stop = onTapOn(living.door, fin, 0.5), me = pend = { tap: fin, hint: ['🚪', 'להצביע על הדלת ולצאת החוצה'] }; });
-  await move(new THREE.Vector3(-1.9, 1.74, -0.7), 2200); noise(0.5, 260, 0.09, 0.8);
-  await fade('18:30', 'אבא מת לפני שבועיים. הסירה שבנה עדיין בחצר.');
-  living.morning(false);
+async function wake() { // מהחלום ישר לחצר
+  await fade('18:30', 'אבא מת לפני שבועיים. הסירה שבנה עדיין בחצר.'); setLids(1);
 }
-
 // הפרקים לפי הסדר. ?scene=שם מתחיל מפרק מסוים (לבדיקות, מתוך התפריט של ?debug)
-async function visitDay(i) { await fade(); clearCast(); setTime(i === 0 ? 'dusk' : 'evening'); await sleep(300); await unfade(); await pickVisit(); }
+async function visitDay() { await fade(); clearCast(); setTime('dusk'); await sleep(300); await unfade(); await pickVisit(); }
 const talk = k => async () => { S.met = S.met.filter(x => x !== k); S.met.push(k); clearCast(); await VISIT[k](); };
 const CHAPTERS = [
   ['dream', 'החלום', prologue], ['wake', 'הבית', wake], ['steps', 'המדרגות והטלפון', opening],
-  ['yard', 'החצר: בחירה ראשונה', () => visitDay(0)], ['yard2', 'החצר: בחירה שנייה', () => visitDay(1)],
+  ['yard', 'החצר: את מי לשאול', visitDay],
   ['night', 'הלילה והסירה', async () => { await fade('23:30 · החצר', 'ירד גשם. החצר מריחה כמו פעם.'); clearCast(); await night(); }],
   ['dawn', 'השחר והמשאית', dawn], ['cem', 'האבן והפרידה', finale],
 ];
@@ -1303,10 +1282,10 @@ async function game() { if (/[?&]gal/.test(Q)) { document.body.className = 'star
   const id = new URLSearchParams(Q).get('scene'); let i = Math.max(0, CHAPTERS.findIndex(c => c[0] === id)); const x = EXTRA.find(c => c[0] === id);
   if (window.__jump) { await window.__jump(VISIT, dawn, finale, night); i = 1; }
   if (x || i > 2) { shed.userData.open(1); chest.open = true; chest.swing(1); } // מי שמדלג: הסככה כבר פתוחה
-  if (x) { setGoal('לגלות למה הסירה לא ירדה למים'); await x[2](); i = 4; }
-  if (i > 4) { // בחירות לדוגמה למי שמדלג
-    const D = { mom: 'sail', dana: 'listen', yosef: 'sand' }; for (const k of ['mom', 'dana', 'yosef']) if (S.met.length < 2 && !S.met.includes(k)) { S.met.push(k); S[k] = D[k]; } S.plank ??= 85;
-    if (i > 5) { S.memories = ['sea', 'film']; S.pencil = 'sea'; S.notes.push('door', 'lamp', 'blue'); } if (i > 6) { S.boat = 'sea'; }
+  if (x) { setGoal('לגלות למה הסירה לא ירדה למים'); await x[2](); i = CHAPTERS.findIndex(c => c[0] === 'night'); }
+  if (i > 3) { // בחירות לדוגמה למי שמדלג
+    const D = { mom: 'sail', dana: 'listen', yosef: 'sand' }; for (const k of ['mom', 'dana', 'yosef']) if (S.met.length < 1 && !S.met.includes(k)) { S.met.push(k); S[k] = D[k]; } S.plank ??= 85;
+    if (i > 4) { S.memories = ['sea']; S.pencil = 'sea'; S.notes.push('door', 'lamp', 'blue'); } if (i > 5) { S.boat = 'sea'; }
   }
   if (i > 2 || x) { setGoal('לגלות למה הסירה לא ירדה למים'); }
   if (i || x) { document.body.classList.remove('dream'); frame.g.visible = false; boat.visible = true; }
@@ -1316,7 +1295,7 @@ async function game() { if (/[?&]gal/.test(Q)) { document.body.className = 'star
 if (/debug/.test(Q)) {
   const bar = document.createElement('div'); bar.id = 'skip'; bar.innerHTML = '<button id="sk-next">⏭ דלג</button><button id="sk-menu">☰ פרקים</button><button id="sk-gain"></button><div id="sk-list" hidden></div>'; document.body.append(bar);
   const go = id => { const u = new URL(location.href); u.searchParams.set('scene', id); if (!u.searchParams.has('debug')) u.searchParams.set('debug', ''); location.href = u; };
-  for (const [id, name] of [...CHAPTERS.slice(0, 4), ...EXTRA, ...CHAPTERS.slice(5)]) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => go(id); $('sk-list').append(b); }
+  for (const [id, name] of [...CHAPTERS.slice(0, 4), ...EXTRA, ...CHAPTERS.slice(4)]) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => go(id); $('sk-list').append(b); }
   const gl = () => { $('sk-gain').textContent = `👣 רגישות ${GAIN.toFixed(1)}`; }; gl(); $('sk-gain').onclick = () => { GAIN = GAIN >= 1.95 ? 0.6 : +(GAIN + 0.2).toFixed(1); try { localStorage.setItem('uri-gain', GAIN); } catch (e) { } gl(); };
   $('sk-menu').onclick = () => { $('sk-list').hidden = !$('sk-list').hidden; };
   let hold = null, fast = false; const n = $('sk-next'), one = () => { try { voNow?.stop(); } catch (e) { } if (waitTap) waitTap(); else pend?.tap?.(); };
@@ -1359,7 +1338,7 @@ logAt('מסך הפתיחה', 1);
 const mark = ok => { try { if (started && live) localStorage.setItem(LOG, JSON.stringify({ ok, at: `${place} · ${timeKey} · ${$('cap').textContent} · ${Math.round(performance.now() / 1000)} שנ׳ · ${renderer.info.memory.textures} טקסטורות · ${PR.toFixed(2)}` })); } catch (e) { } };
 setInterval(() => mark(0), 2000); addEventListener('pagehide', () => mark(1));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); mark(0); $('fade').classList.add('on'); $('cap').textContent = 'הגרפיקה נעצרה. טוענים מחדש…'; setTimeout(() => location.reload(), 2500); });
-const peopleReady = loadPeople('./assets/people.glb?v=31').then(() => true, e => { console.error('people', e); return false; });
+const peopleReady = loadPeople('./assets/people.glb?v=32').then(() => true, e => { console.error('people', e); return false; });
 const assetsReady = loadAssets(['home', 'table', 'street']).then(() => { if (started) return; const o = { yard: W.yard, beach: beach.g, cem: cem.g, living: living.g, shop: shop.g, boatClear: (x, z) => !(Math.abs(x) < 2.6 && Math.abs(z + 4.2) < 1.4) && !(Math.abs(x) < 0.6 && z > -4) && !(x < -1.6 && x > -4 && Math.abs(z + 5.2) < 1) }; if (!crashed) dressNature(o, LITE); dressStreet(o); dressHome(o); dressTable(o); }).catch(e => console.warn('assets', e.message));
 xrReady();
 $('start').onclick = () => begin(false); $('start-room').onclick = () => begin(true);
@@ -1371,7 +1350,7 @@ async function begin(withRoom) {
   // מדורג: קודם מסך שחור, אחר כך הגרפיקה, ורק כשהיא יציבה המצלמה וזיהוי היד
   $('start').disabled = $('start-room').disabled = true; $(ROOM ? 'start-room' : 'start').textContent = 'רגע…'; logAt('בונה גרפיקה'); await sleep(120);
   // הנכסים המוכנים. אם הרשת איטית, המשחק מתחיל עם העולם הפשוט ולא מחכה
-  logAt('טוען נכסים'); await Promise.race([assetsReady, sleep(12000)]); if (!await peopleReady) try { await loadPeople('./assets/people.glb?v=31'); } catch (e) { $('start').textContent = $('start-room').textContent = 'אין חיבור. לרענן את הדף'; return; }
+  logAt('טוען נכסים'); await Promise.race([assetsReady, sleep(12000)]); if (!await peopleReady) try { await loadPeople('./assets/people.glb?v=32'); } catch (e) { $('start').textContent = $('start-room').textContent = 'אין חיבור. לרענן את הדף'; return; }
   person('avner', new THREE.Vector3(0, 0, -40)); // כדי שהחומר של הדמויות ייבנה עכשיו ולא באמצע סצנה
   await renderer.compileAsync(scene, camera).catch(() => { }); logAt('ציור ראשון');
   wantHands = !!navigator.mediaDevices?.getUserMedia && !/nohands/.test(location.search);

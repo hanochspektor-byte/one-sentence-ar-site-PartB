@@ -174,14 +174,14 @@ body.xr.memory #vignette{background:radial-gradient(ellipse at 50% 48%,rgba(190,
 #mission b{font-size:17px;font-weight:600;color:#7a4a28}#mission p{color:var(--inkb)}
 #skip button{background:rgba(60,34,16,.82);border-color:rgba(255,225,180,.4)}#skip button.on{background:var(--dad)}
 
-#intro{background:linear-gradient(90deg,rgba(29,18,11,0) 30%,rgba(29,18,11,.62) 62%,rgba(29,18,11,.86)),url(assets/title.webp?v=31) 30% 50%/cover no-repeat,#1d120b;align-items:flex-start;text-align:right;padding:24px max(6vw,28px)}
+#intro{background:linear-gradient(90deg,rgba(29,18,11,0) 30%,rgba(29,18,11,.62) 62%,rgba(29,18,11,.86)),url(assets/title.webp?v=32) 30% 50%/cover no-repeat,#1d120b;align-items:flex-start;text-align:right;padding:24px max(6vw,28px)}
 #intro>*{max-width:min(46vw,540px)}
 #intro h1{font-family:var(--hand);font-weight:700;font-size:clamp(46px,8vw,92px);line-height:.92;color:#fff1d8;text-shadow:0 3px 0 #3a200e,0 8px 24px rgba(0,0,0,.5);margin:.05em 0 .22em}
 #intro .kicker,#intro .dim{color:#d9c3a2}#intro .lead{color:#fbeed6;margin-bottom:.7em}#intro .ask{font-family:var(--ui);font-weight:600;font-size:clamp(17px,2.3vw,21px);color:#fff1d8}
 .modes{justify-content:flex-start}.modes button{background:var(--grain);color:#fff1d8;border:none;border-radius:9px;box-shadow:0 5px 0 #3a200e,0 12px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,225,180,.35);width:min(80vw,240px);text-align:right}
 .modes button:first-child{background:repeating-linear-gradient(92deg,rgba(0,0,0,.09) 0 1px,transparent 1px 6px),linear-gradient(178deg,#3f82cb,#2a62a2)}.modes button:first-child{box-shadow:0 5px 0 #17385f,0 12px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}
 .modes button:active{transform:translateY(4px);box-shadow:0 1px 0 #3a200e}
-@media (max-aspect-ratio:1/1){#intro{background:linear-gradient(180deg,rgba(29,18,11,0) 18%,rgba(29,18,11,.8) 52%,rgba(29,18,11,.95)),url(assets/title.webp?v=31) 26% 0/auto 58% no-repeat,#1d120b;justify-content:flex-end;padding-bottom:28px}#intro>*{max-width:100%}}
+@media (max-aspect-ratio:1/1){#intro{background:linear-gradient(180deg,rgba(29,18,11,0) 18%,rgba(29,18,11,.8) 52%,rgba(29,18,11,.95)),url(assets/title.webp?v=32) 26% 0/auto 58% no-repeat,#1d120b;justify-content:flex-end;padding-bottom:28px}#intro>*{max-width:100%}}
 @media (max-height:620px){#intro h1{font-size:clamp(38px,11vh,60px)}#intro .lead,#intro .hold{font-size:15px;margin-bottom:.35em}.modes button{padding:10px 16px}}
 
 /* המדף: מה כבר גילית */
